@@ -108,6 +108,24 @@ for inst in evrp.iter_instances(dataset="EVRP-002", customers=(10, 100), time_wi
 
 See [docs/FRAMEWORK.md](docs/FRAMEWORK.md) for the design, the semantic checks and how to add a dataset.
 
+### Problem variants and the VRP-REP pool
+
+```bash
+evrp variants --local                 # variant codes with local data, per pool
+evrp by-variant E-VRPTW               # local instances of a variant (EVRP corpus + VRP-REP)
+evrp vrprep datasets --variant CVRP   # catalogued VRP-REP datasets of a variant
+evrp vrprep instances --variant VRPTW --time-windows --valid-only
+```
+
+```python
+import evrp_bench as evrp
+evrp.list_variants(local_only=True)
+for row in evrp.list_by_variant("VRPTW"):      # any pool
+    print(row["pool"], row["id"], row["size"])
+```
+
+VRP-REP data lives under `data/raw/vrp-rep/<VARIANT>/<vrprep-id>_<slug>/` and is filled by the **VRP-REP bulk acquisition** workflow (`discover`, then `download` in batches). See `data/raw/vrp-rep/README.md` and `docs/FRAMEWORK.md`.
+
 ## Local installation and validation
 
 ```bash

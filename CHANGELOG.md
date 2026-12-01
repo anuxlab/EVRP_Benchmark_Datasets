@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.6.0 — 2026-12-01
+
+- **VRP-REP pool with variant-based storage.** New naming convention puts the problem variant in every path and ID: `data/raw/vrp-rep/<VARIANT>/<vrprep-id>_<slug>/<instance>.xml`, instance id `VRPREP/<VARIANT>/<vrprep-id>/<stem>`, dataset id `VRPREP-<vrprep-id>`. Multi-variant datasets are stored once under their primary variant and found under every variant through the catalogue.
+- `evrp_bench.vrprep`: variant normalisation and aliases, defensive reader for VRP-REP instance XML (namespaces, structural errors reported not raised), variant-aware catalogue and local index, inventory CSV.
+- `evrp_bench.variants`: one index across **both** pools (EVRP registry corpus and VRP-REP). `list_variants()`, `list_by_variant("E-VRPTW" | "VRPTW" | ...)`. CLI: `evrp variants [--local]`, `evrp by-variant <VARIANT> [--pool evrp|vrprep]`, `evrp vrprep datasets|instances|inventory|validate|show|cite`.
+- `scripts/vrprep_harvest.py` (`discover` / `plan` / `download`) and workflow `vrprep-acquisition.yml`: crawl VRP-REP (static HTML, Playwright rendering, or id enumeration), record variants, references and licences, download in batches, extract with the existing hardened ZIP/TAR helpers, validate XML, store by variant with a `SOURCE.json` provenance record, and open a PR. Licence gate: open licences (CC0, public domain, CC BY, CC BY-SA) are committed; CC BY-NC only with `--allow-noncommercial`; anything unclear stays in staging.
+- Offline seed catalogue (`data/vrprep/seed_catalogue.json`, 65 datasets / variant labels from the VRP-REP translator overview) and variant glossary so listing by variant works before the first harvest. The seed has no download URLs and is not the live catalogue.
+- The corpus lockfile now also pins VRP-REP files (`vrprep_instances`).
+- Tests: 15 new tests including an end-to-end harvest against a local mock VRP-REP site (55 total in the supplied snapshot).
+
+
 ## 0.5.0 — 2026-12-01
 
 - Added a unified access layer so every local instance can be discovered, loaded, validated, locked, cited and exported through one interface: Python API (`evrp_bench.list_instances / load / iter_instances`) and an `evrp` CLI (`list`, `show`, `datasets`, `validate`, `lock`, `verify`, `cite`, `export`, `pull`, `cards`).

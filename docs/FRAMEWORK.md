@@ -48,6 +48,18 @@ Distances are unrounded Euclidean; travel time is `d / v` (`v = 1` when the sour
 4. Implement a parser in `parsers.py`, register its folder in `runner.DATASET_FOLDER_MAP` / `PARSER_ENABLED_DATASETS`, and map it in `cards.PARSERS` and `loader._to_instance`.
 5. Add tests with two or three real files; run `evrp validate --semantic`; regenerate `data/evrp.lock.json`.
 
+## VRP-REP pool and variants (v0.6.0)
+
+| Piece | Where |
+|---|---|
+| naming convention | `data/raw/vrp-rep/<VARIANT>/<vrprep-id>_<slug>/<instance>.xml` |
+| catalogue (live, after `discover`) | `data/vrprep/catalogue.json`; offline seed `seed_catalogue.json` |
+| variant glossary | `data/vrprep/variants.json` |
+| reader / index / listing API | `evrp_bench.vrprep`, `evrp_bench.variants` |
+| harvester | `scripts/vrprep_harvest.py` + `.github/workflows/vrprep-acquisition.yml` |
+
+Harvest sequence: run the workflow with `mode=discover` (add `render` if the lists are JavaScript-built, or `enumerate_ids=2014:2026` as a fallback) and review the report; then `mode=download` with a `variant` and a small `max_datasets`, review the PR (licences, inventory, lock), merge, repeat. The harvester has only been tested against a local mock of the site; the first live `discover` run is the real check of the HTML heuristics.
+
 ## Not yet implemented
 
 Network downloads from `evrp pull` (it plans; the acquisition workflow downloads), parsers for the 13 catalogue-only collections, nonlinear-charging checks, solver adapters and a solution checker.

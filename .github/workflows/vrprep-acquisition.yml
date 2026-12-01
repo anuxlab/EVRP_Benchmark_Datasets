@@ -1,0 +1,145 @@
+name: VRP-REP bulk acquisition
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "discover = crawl VRP-REP and refresh data/vrprep/catalogue.json; download = fetch datasets into data/raw/vrp-rep/<VARIANT>/"
+        required: true
+        type: choice
+        options: [discover, plan, download]
+        default: discover
+      variant:
+        description: "Variant filter, comma separated (e.g. CVRP,VRPTW). Empty = all"
+        required: false
+        type: string
+        default: ""
+      datasets:
+        description: "VRP-REP dataset ids, comma separated (e.g. 2014-0001). Empty = all selected by variant"
+        required: false
+        type: string
+        default: ""
+      max_datasets:
+        description: "Maximum datasets per run (0 = no limit). Start small."
+        required: true
+        type: string
+        default: "10"
+      render:
+        description: "discover: render JavaScript-built lists with Playwright"
+        required: true
+        type: boolean
+        default: false
+      enumerate_ids:
+        description: "discover fallback: probe dataset ids, e.g. 2014:2026 (empty = off)"
+        required: false
+        type: string
+        default: ""
+      allow_noncommercial:
+        description: "download: also commit CC BY-NC datasets (still redistributable only for non-commercial use)"
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: vrprep-acquisition
+  cancel-in-progress: false
+
+jobs:
+  vrprep:
+    name: VRP-REP ${{ inputs.mode }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install Playwright (only when rendering)
+        if: inputs.render
+        run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+
+      - name: Run harvester
+        id: harvest
+        env:
+          MODE: ${{ inputs.mode }}
+          VARIANT: ${{ inputs.variant }}
+          DATASETS: ${{ inputs.datasets }}
+          MAX_DATASETS: ${{ inputs.max_datasets }}
+          RENDER: ${{ inputs.render }}
+          ENUM: ${{ inputs.enumerate_ids }}
+          NONCOMM: ${{ inputs.allow_noncommercial }}
+        run: |
+          set -o pipefail
+          mkdir -p runner-logs
+          args=("$MODE" --report vrprep-report.md)
+          [[ -n "$VARIANT" ]] && args+=(--variant "$VARIANT")
+          [[ -n "$DATASETS" ]] && args+=(--dataset "$DATASETS")
+          [[ "$MODE" != "discover" ]] && args+=(--max-datasets "$MAX_DATASETS")
+          [[ "$RENDER" == "true" ]] && args+=(--render)
+          [[ -n "$ENUM" ]] && args+=(--enumerate "$ENUM")
+          [[ "$NONCOMM" == "true" ]] && args+=(--allow-noncommercial)
+          python scripts/vrprep_harvest.py "${args[@]}" 2>&1 | tee runner-logs/vrprep-${MODE}.log
+
+      - name: Validate stored VRP-REP files and refresh inventory
+        if: inputs.mode == 'download' && steps.harvest.outputs.commit_allowed == 'true'
+        run: |
+          set -o pipefail
+          PYTHONPATH=src python -m evrp_bench.cli vrprep validate 2>&1 | tee runner-logs/vrprep-validate.txt
+          PYTHONPATH=src python -m evrp_bench.cli vrprep inventory
+          PYTHONPATH=src python -m evrp_bench.cli lock -o data/evrp.lock.json
+          PYTHONPATH=src python -m evrp_bench.cli variants --local 2>&1 | tee runner-logs/variants.txt
+
+      - name: Run repository tests
+        if: inputs.mode == 'download' && steps.harvest.outputs.commit_allowed == 'true'
+        run: |
+          python -m pip install -e ".[test]"
+          PYTHONPATH=src python -m pytest -q 2>&1 | tee runner-logs/tests.txt
+
+      - name: Upload report, staging results and logs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: vrprep-${{ inputs.mode }}-${{ github.run_number }}
+          path: |
+            vrprep-report.md
+            runner-logs/
+            acquisition-staging/vrprep/results.json
+            data/vrprep/
+          if-no-files-found: warn
+          retention-days: 90
+
+      - name: Open pull request (catalogue refresh or licence-cleared data)
+        if: success() && (inputs.mode == 'discover' || steps.harvest.outputs.commit_allowed == 'true')
+        uses: peter-evans/create-pull-request@v8
+        with:
+          token: ${{ secrets.GH_PR_TOKEN || secrets.GITHUB_TOKEN }}
+          branch: vrprep/${{ inputs.mode }}-${{ github.run_id }}
+          delete-branch: true
+          commit-message: "data: VRP-REP ${{ inputs.mode }} (run ${{ github.run_id }})"
+          title: "data: VRP-REP ${{ inputs.mode }} (${{ inputs.variant || 'all variants' }})"
+          body: |
+            VRP-REP ${{ inputs.mode }} in [run ${{ github.run_id }}](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}).
+
+            - Files are stored as `data/raw/vrp-rep/<VARIANT>/<vrprep-id>_<slug>/` with a `SOURCE.json` provenance record.
+            - Only datasets whose licence text was classified as open (CC0, public domain, CC BY, CC BY-SA) are included unless the non-commercial flag was set.
+            - Datasets with unclear licences stayed in staging (see the report artifact).
+
+            Please review licences, the inventory (`data/vrprep/inventory.csv`) and the lockfile before merging.
+          add-paths: |
+            data/vrprep/**
+            data/raw/vrp-rep/**
+            data/evrp.lock.json
+          labels: |
+            datasets
+            dataset-acquisition

@@ -22,6 +22,8 @@ from .lock import make_lock, verify_lock, write_lock
 from .cards import load_cards, check_cards, write_cards
 from .export import to_json, to_cvrp_vrplib, bibtex_for
 from .paths import repo_root
+from . import vrprep as vr
+from .variants import list_variants, list_by_variant
 
 
 def _range(s):
@@ -178,6 +180,75 @@ def cmd_cards(a):
     return 1 if errors else 0
 
 
+def cmd_variants(a):
+    rows = list_variants(a.root, local_only=a.local)
+    if a.json:
+        print(json.dumps(rows, indent=2))
+        return 0
+    print(f"{'variant':12} {'EVRP ds':>7} {'EVRP loc':>8} {'VRPREP ds':>9} {'VRPREP inst':>11} {'VRPREP loc':>10}  description")
+    for r in rows:
+        print(f"{r['variant']:12} {r['evrp_datasets']:>7} {r['evrp_local_instances']:>8} {r['vrprep_catalogued_datasets']:>9} "
+              f"{r['vrprep_catalogued_instances']:>11} {r['vrprep_local_instances']:>10}  {r['description'] or ''}")
+    print(f"\n{len(rows)} variant(s)")
+    return 0
+
+
+def cmd_by_variant(a):
+    rows = list_by_variant(a.variant, a.root, pool=a.pool, max_instances=a.max)
+    if a.json:
+        print(json.dumps(rows, indent=2))
+        return 0
+    for r in rows:
+        print(f"{r['pool']:7} {r['id']:48} size={r['size']!s:>5} TW={'y' if r['time_windows'] else '-'}")
+    print(f"\n{len(rows)} local instance(s) of {a.variant.upper()}")
+    return 0 if rows else 1
+
+
+def cmd_vrprep(a):
+    root = repo_root(a.root)
+    if a.what == "datasets":
+        rows = vr.list_vrprep_datasets(variant=a.variant, local_only=a.local, root=root)
+        if a.json:
+            print(json.dumps(rows, indent=2, default=str))
+            return 0
+        cat = vr.load_catalogue(root)
+        print(f"catalogue origin: {cat.get('origin')}\n")
+        for d in rows:
+            print(f"{d.get('vrprep_id') or d.get('seed_id'):10} {d['primary_variant']:10} inst={d.get('instances')!s:>5} "
+                  f"local={d['local_instances']:>4}  {d['title'][:60]}")
+        print(f"\n{len(rows)} dataset(s)")
+    elif a.what == "instances":
+        rows = vr.list_vrprep_instances(variant=a.variant, dataset=a.dataset, time_windows=True if a.time_windows else None,
+                                        valid_only=a.valid_only, max_instances=a.max, root=root)
+        if a.json:
+            print(json.dumps([r.__dict__ for r in rows], indent=2))
+            return 0
+        for i in rows:
+            print(f"{i.id:52} nodes={i.nodes:>4} req={i.requests:>4} TW={'y' if i.time_windows else '-'} {'ok' if i.valid else 'INVALID'}")
+        print(f"\n{len(rows)} instance(s)")
+    elif a.what == "inventory":
+        print(f"wrote {vr.write_inventory(root)}")
+    elif a.what == "validate":
+        bad = [i for i in vr.list_vrprep_instances(root=root) if not i.valid]
+        for i in bad:
+            print(f"INVALID {i.id}")
+        print(f"{len(vr.list_vrprep_instances(root=root)) - len(bad)} valid, {len(bad)} invalid")
+        return 1 if bad else 0
+    elif a.what == "show":
+        inst = vr.load_vrprep(a.target, root)
+        print(json.dumps({k: v for k, v in inst.to_dict().items() if k not in ("nodes", "requests")} | {"nodes": len(inst.nodes), "requests": len(inst.requests)}, indent=2))
+    elif a.what == "cite":
+        folder = next((e["path"].parent for e in vr._local_instances(root) if e["vrprep_id"] == a.target), None)
+        src = json.loads((folder / "SOURCE.json").read_text()) if folder and (folder / "SOURCE.json").exists() else None
+        if not src:
+            print(f"no SOURCE.json for {a.target}")
+            return 2
+        print(f"@misc{{vrprep{a.target.replace('-', '')},\n  title = {{{src['title']}}},\n  note = {{VRP-REP dataset {a.target}; retrieved {src['retrieved_utc'][:10]}; licence: {src['licence_text'] or 'not stated'}}},\n  url = {{{src['item_url']}}}\n}}")
+        for r in src["references"]:
+            print(f"% reference: {r['text']} {r['url']}")
+    return 0
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="evrp", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--root", default=None, help="repository root (default: auto-detect / $EVRP_ROOT)")
@@ -212,6 +283,16 @@ def main(argv=None):
     p = sub.add_parser("datasets", help="list dataset cards"); p.set_defaults(fn=cmd_datasets)
     p = sub.add_parser("cards", help="check or regenerate dataset cards"); p.add_argument("--write", action="store_true")
     p.add_argument("--check", action="store_true"); p.set_defaults(fn=cmd_cards)
+    p = sub.add_parser("variants", help="problem variants across all local pools"); p.add_argument("--local", action="store_true")
+    p.add_argument("--json", action="store_true"); p.set_defaults(fn=cmd_variants)
+    p = sub.add_parser("by-variant", help="list local instances of a problem variant (any pool)"); p.add_argument("variant")
+    p.add_argument("--pool", choices=["evrp", "vrprep"]); p.add_argument("--max", type=int); p.add_argument("--json", action="store_true")
+    p.set_defaults(fn=cmd_by_variant)
+    p = sub.add_parser("vrprep", help="VRP-REP pool: datasets, instances, inventory, validate, show, cite")
+    p.add_argument("what", choices=["datasets", "instances", "inventory", "validate", "show", "cite"])
+    p.add_argument("target", nargs="?"); p.add_argument("--variant"); p.add_argument("--dataset"); p.add_argument("--local", action="store_true")
+    p.add_argument("--time-windows", action="store_true"); p.add_argument("--valid-only", action="store_true")
+    p.add_argument("--max", type=int); p.add_argument("--json", action="store_true"); p.set_defaults(fn=cmd_vrprep)
 
     args = ap.parse_args(argv)
     try:

@@ -1,0 +1,65 @@
+{
+  "note": "Descriptions are standard expansions of the codes; null = not stated here, see https://www.vrp-rep.org/variants.html. Harvesting adds the live variant list.",
+  "variants": {
+    "CVRP": {
+      "description": "Capacitated vehicle routing problem"
+    },
+    "CVRPTW": {
+      "description": "Capacitated VRP with time windows"
+    },
+    "VRPTW": {
+      "description": "VRP with time windows"
+    },
+    "DVRP": {
+      "description": "Dynamic vehicle routing problem"
+    },
+    "DCVRP": {
+      "description": "Distance-constrained capacitated VRP"
+    },
+    "MDVRP": {
+      "description": "Multi-depot VRP"
+    },
+    "MDVRPTW": {
+      "description": "Multi-depot VRP with time windows"
+    },
+    "PVRP": {
+      "description": "Periodic VRP"
+    },
+    "PVRPTW": {
+      "description": "Periodic VRP with time windows"
+    },
+    "CVRPPDTW": {
+      "description": "Capacitated VRP with pickup and delivery and time windows"
+    },
+    "TTRP": {
+      "description": "Truck and trailer routing problem"
+    },
+    "MC-VRP": {
+      "description": "Multi-compartment VRP"
+    },
+    "VRPSD": {
+      "description": "VRP with stochastic demands"
+    },
+    "MC-VRPSD": {
+      "description": "Multi-compartment VRP with stochastic demands"
+    },
+    "STTRPSD": {
+      "description": null
+    },
+    "VRPSD-DC": {
+      "description": null
+    },
+    "TRSP": {
+      "description": null
+    },
+    "STRSP": {
+      "description": null
+    },
+    "EVRP": {
+      "description": "Electric VRP (charging and battery constraints)"
+    },
+    "E-VRPTW": {
+      "description": "Electric VRP with time windows"
+    }
+  }
+}

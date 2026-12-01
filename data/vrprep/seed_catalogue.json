@@ -1,0 +1,786 @@
+{
+ "origin": "seed",
+ "origin_note": "Overview table of the VRP-REP/translator README (https://github.com/VRP-REP/translator). It lists datasets and variant labels known to the VRP-REP ecosystem; it is NOT the live VRP-REP catalogue and carries no download URLs. Run the harvest workflow (mode=discover) to replace it with the live catalogue.",
+ "datasets": [
+  {
+   "title": "Augerat 1995 - Set A",
+   "variants": [
+    "CVRP"
+   ],
+   "instances": 27,
+   "format": "TSPLIB95",
+   "translated_to_vrprep": true,
+   "origin": "ATD-LAB datasets",
+   "seed_id": "SEED-001",
+   "status": "catalogued_seed"
+  },
+  {
+   "title": "Augerat 1995 - Set B",
+   "variants": [
+    "CVRP"
+   ],
+   "instances": 23,
+   "format": "TSPLIB95",
+   "translated_to_vrprep": true,
+   "origin": "ATD-LAB datasets",
+   "seed_id": "SEED-002",
+   "status": "catalogued_seed"
+  },
+  {
+   "title": "Augerat 1995 - Set P",
+   "variants": [
+    "CVRP"
+   ],
+   "instances": 24,
+   "format": "TSPLIB95",
+   "translated_to_vrprep": true,
+   "origin": "ATD-LAB datasets",
+   "seed_id": "SEED-003",
+   "status": "catalogued_seed"
+  },
+  {
+   "title": "Christofides and Eilon 1969 - Set E",
+   "variants": [
+    "CVRP"
+   ],
+   "instances": 13,
+   "format": "TSPLIB95",
+   "translated_to_vrprep": true,
+   "origin": "ATD-LAB datasets",
+   "seed_id": "SEED-004",
+   "status": "catalogued_seed"
+  },
+  {
+   "title": "Christofides et al. 1979",
+   "variants": [
+    "CVRP"
+   ],
+   "instances": 14,
+   "format": "TSPLIB95",
+   "translated_to_vrprep": true,
+   "origin": "ATD-LAB datasets",
+   "seed_id": "SEED-005",
+   "status": "catalogued_seed"
+  },
+  {
+   "title": "Christofides et al. 1979 - Set M",
+   "variants": [
+    "CVRP"
+   ],
+   "instances": 5,
+   "format": "TSPLIB95",
+   "translated_to_vrprep": true,
+   "origin": "ATD-LAB datasets",
+   "seed_id": "SEED-006",
+   "status": "catalogued_seed"
+  },
+  {
+   "title": "Fisher 1994 - Set F",
+   "variants": [
+    "CVRP"
+   ],
+   "instances": 3,
+   "format": "TSPLIB95",
+   "translated_to_vrprep": true,
+   "origin": "ATD-LAB datasets",
+   "seed_id": "SEED-007",
+   "status": "catalogued_seed"
+  },
+  {
+   "title": "Golden et al. 1998",
+   "variants": [
+    "CVRP"
+   ],
+   "instances": 20,
+   "format": "TSPLIB95",
+   "translated_to_vrprep": true,
+   "origin": "ATD-LAB datasets",
+   "seed_id": "SEED-008",
+   "status": "catalogued_seed"
+  },
+  {
+   "title": "Li et al. 2005",
+   "variants": [
+    "CVRP"
+   ],
+   "instances": 12,
+   "format": "TSPLIB95",
+   "translated_to_vrprep": true,
+   "origin": "ATD-LAB datasets",
+   "seed_id": "SEED-009",
+   "status": "catalogued_seed"
+  },
+  {
+   "title": "Rochat and Taillard 1995",
+   "variants": [
+    "CVRP"
+   ],
+   "instances": 13,
+   "format": "own",
+   "translated_to_vrprep": false,
+   "origin": "ATD-LAB datasets",
+   "seed_id": "SEED-010",
+   "status": "catalogued_seed"
+  },
+  {
+   "title": "Uchoa et al. 2013",
+   "variants": [
+    "CVRP"
+   ],
+   "instances": 100,
+   "format": "TSPLIB95",
+   "translated_to_vrprep": true,
+   "origin": "ATD-LAB datasets",
+   "seed_id": "SEED-011",
+   "status": "catalogued_seed"
+  },
+  {
+   "title": "Solomon_100",
+   "variants": [
+    "CVRPTW"
+   ],
+   "instances": 56,
+   "format": "own",
+   "translated_to_vrprep": true,
+   "origin": "PILLAC datasets",
+   "seed_id": "SEED-012",
+   "status": "catalogued_seed"
+  },
+  {
+   "title": "Solomon_25",
+   "variants": [
+    "CVRPTW"
+   ],
+   "instances": 56,
+   "format": "own",
+   "translated_to_vrprep": true,
+   "origin": "PILLAC datasets",
+   "seed_id": "SEED-013",
+   "status": "catalogued_seed"
+  },
+  {
+   "title": "Solomon_50",
+   "variants": [
+    "CVRPTW"
+   ],
+   "instances": 56,
+   "format": "own",
+   "translated_to_vrprep": true,
+   "origin": "PILLAC datasets",
+   "seed_id": "SEED-014",
+   "status": "catalogued_seed"
+  },
+  {
+   "title": "Pillac",
+   "variants": [
+    "DVRP"
+   ],
+   "instances": 42,
+   "format": "own",
+   "translated_to_vrprep": false,
+   "origin": "PILLAC datasets",
+   "seed_id": "SEED-015",
+   "status": "catalogued_seed"
+  },
+  {
+   "title": "Lackner",
+   "variants": [
+    "DVRP"
+   ],
+   "instances": 336,
+   "format": "own",
+   "translated_to_vrprep": false,
+   "origin": "PILLAC datasets",
+   "seed_id": "SEED-016",
+   "status": "catalogued_seed"
+  },
+  {
+   "title": "Lackner_rd",
+   "variants": [
+    "DVRP"
+   ],
+   "instances": 280,
+   "format": "own",
+   "translated_to_vrprep": false,
+   "origin": "PILLAC datasets",
+   "seed_id": "SEED-017",
+   "status": "catalogued_seed"
+  },
+  {
+   "title": "Novoa",
+   "variants": [
+    "VRPSD"
+   ],
+   "instances": 160,
+   "format": "own",
+   "translated_to_vrprep": false,
+   "origin": "PILLAC datasets",
+   "seed_id": "SEED-018",
+   "status": "catalogued_seed"
+  },
+  {
+   "title": "Christofides and Eilon 1969",
+   "variants": [
+    "CVRP"
+   ],
+   "instances": 3,
+   "format": "TSPLIB95",
+   "translated_to_vrprep": true,
+   "origin": "VRPLIB (Bologna)",
+   "seed_id": "SEED-019",
+   "status": "catalogued_seed"
+  },
+  {
+   "title": "Christofides et al. 1979",
+   "variants": [
+    "CVRP"
+   ],
+   "instances": 5,
+   "format": "TSPLIB95",
+   "translated_to_vrprep": true,
+   "origin": "VRPLIB (Bologna)",
+   "seed_id": "SEED-020",
+   "status": "catalogued_seed"
+  },
+  {
+   "title": "Christofides et al. 1979 (version b)",
+   "variants": [
+    "CVRP"
+   ],
+   "instances": 3,
+   "format": "TSPLIB95",
+   "translated_to_vrprep": true,
+   "origin": "VRPLIB (Bologna)",
+   "seed_id": "SEED-021",
+   "status": "catalogued_seed"
+  },
+  {
+   "title": "Christofides et al. 1981",
+   "variants": [
+    "CVRP"
+   ],
+   "instances": 7,
+   "format": "TSPLIB95",
+   "translated_to_vrprep": true,
+   "origin": "VRPLIB (Bologna)",
+   "seed_id": "SEED-022",
+   "status": "catalogued_seed"
+  },
+  {
+   "title": "Clarke and Wright 1963",
+   "variants": [
+    "CVRP"
+   ],
+   "instances": 1,
+   "format": "TSPLIB95",
+   "translated_to_vrprep": true,
+   "origin": "VRPLIB (Bologna)",
+   "seed_id": "SEED-023",
+   "status": "catalogued_seed"
+  },
+  {
+   "title": "Dantzig et al. 1959",
+   "variants": [
+    "CVRP"
+   ],
+   "instances": 2,
+   "format": "TSPLIB95",
+   "translated_to_vrprep": true,
+   "origin": "VRPLIB (Bologna)",
+   "seed_id": "SEED-024",
+   "status": "catalogued_seed"
+  },
+  {
+   "title": "Fischetti et al. 1994",
+   "variants": [
+    "CVRP"
+   ],
+   "instances": 8,
+   "format": "TSPLIB95",
+   "translated_to_vrprep": true,
+   "origin": "VRPLIB (Bologna)",
+   "seed_id": "SEED-025",
+   "status": "catalogued_seed"
+  },
+  {
+   "title": "Fisher 1994",
+   "variants": [
+    "CVRP"
+   ],
+   "instances": 3,
+   "format": "TSPLIB95",
+   "translated_to_vrprep": true,
+   "origin": "VRPLIB (Bologna)",
+   "seed_id": "SEED-026",
+   "status": "catalogued_seed"
+  },
+  {
+   "title": "Gaskell 1967",
+   "variants": [
+    "CVRP"
+   ],
+   "instances": 4,
+   "format": "TSPLIB95",
+   "translated_to_vrprep": true,
+   "origin": "VRPLIB (Bologna)",
+   "seed_id": "SEED-027",
+   "status": "catalogued_seed"
+  },
+  {
+   "title": "Gillet and Johnson 1976",
+   "variants": [
+    "CVRP"
+   ],
+   "instances": 1,
+   "format": "TSPLIB95",
+   "translated_to_vrprep": true,
+   "origin": "VRPLIB (Bologna)",
+   "seed_id": "SEED-028",
+   "status": "catalogued_seed"
+  },
+  {
+   "title": "Gillett and Miller 1974",
+   "variants": [
+    "CVRP"
+   ],
+   "instances": 8,
+   "format": "TSPLIB95",
+   "translated_to_vrprep": true,
+   "origin": "VRPLIB (Bologna)",
+   "seed_id": "SEED-029",
+   "status": "catalogued_seed"
+  },
+  {
+   "title": "Golden et al. 1997",
+   "variants": [
+    "CVRP"
+   ],
+   "instances": 12,
+   "format": "TSPLIB95",
+   "translated_to_vrprep": true,
+   "origin": "VRPLIB (Bologna)",
+   "seed_id": "SEED-030",
+   "status": "catalogued_seed"
+  },
+  {
+   "title": "Hadjiconstantinou et al. 1995",
+   "variants": [
+    "CVRP"
+   ],
+   "instances": 3,
+   "format": "TSPLIB95",
+   "translated_to_vrprep": true,
+   "origin": "VRPLIB (Bologna)",
+   "seed_id": "SEED-031",
+   "status": "catalogued_seed"
+  },
+  {
+   "title": "Hayes 1967",
+   "variants": [
+    "CVRP"
+   ],
+   "instances": 1,
+   "format": "TSPLIB95",
+   "translated_to_vrprep": true,
+   "origin": "VRPLIB (Bologna)",
+   "seed_id": "SEED-032",
+   "status": "catalogued_seed"
+  },
+  {
+   "title": "Noon et al. 1994",
+   "variants": [
+    "CVRP"
+   ],
+   "instances": 1,
+   "format": "TSPLIB95",
+   "translated_to_vrprep": true,
+   "origin": "VRPLIB (Bologna)",
+   "seed_id": "SEED-033",
+   "status": "catalogued_seed"
+  },
+  {
+   "title": "Rinaldi et al. 1985",
+   "variants": [
+    "CVRP"
+   ],
+   "instances": 1,
+   "format": "TSPLIB95",
+   "translated_to_vrprep": true,
+   "origin": "VRPLIB (Bologna)",
+   "seed_id": "SEED-034",
+   "status": "catalogued_seed"
+  },
+  {
+   "title": "Rochat and Taillard 1995",
+   "variants": [
+    "CVRP"
+   ],
+   "instances": 12,
+   "format": "TSPLIB95",
+   "translated_to_vrprep": true,
+   "origin": "VRPLIB (Bologna)",
+   "seed_id": "SEED-035",
+   "status": "catalogued_seed"
+  },
+  {
+   "title": "Russell 1977",
+   "variants": [
+    "CVRP"
+   ],
+   "instances": 4,
+   "format": "TSPLIB95",
+   "translated_to_vrprep": true,
+   "origin": "VRPLIB (Bologna)",
+   "seed_id": "SEED-036",
+   "status": "catalogued_seed"
+  },
+  {
+   "title": "Taillard 1993",
+   "variants": [
+    "CVRP"
+   ],
+   "instances": 1,
+   "format": "TSPLIB95",
+   "translated_to_vrprep": true,
+   "origin": "VRPLIB (Bologna)",
+   "seed_id": "SEED-037",
+   "status": "catalogued_seed"
+  },
+  {
+   "title": "Christofides et al. 1979",
+   "variants": [
+    "DCVRP"
+   ],
+   "instances": 7,
+   "format": "TSPLIB95",
+   "translated_to_vrprep": true,
+   "origin": "VRPLIB (Bologna)",
+   "seed_id": "SEED-038",
+   "status": "catalogued_seed"
+  },
+  {
+   "title": "Christofides et al. 1979 (version b)",
+   "variants": [
+    "DCVRP"
+   ],
+   "instances": 2,
+   "format": "TSPLIB95",
+   "translated_to_vrprep": true,
+   "origin": "VRPLIB (Bologna)",
+   "seed_id": "SEED-039",
+   "status": "catalogued_seed"
+  },
+  {
+   "title": "Gaskell 1967",
+   "variants": [
+    "DCVRP"
+   ],
+   "instances": 4,
+   "format": "TSPLIB95",
+   "translated_to_vrprep": true,
+   "origin": "VRPLIB (Bologna)",
+   "seed_id": "SEED-040",
+   "status": "catalogued_seed"
+  },
+  {
+   "title": "Golden et al. 1997",
+   "variants": [
+    "DCVRP"
+   ],
+   "instances": 8,
+   "format": "TSPLIB95",
+   "translated_to_vrprep": true,
+   "origin": "VRPLIB (Bologna)",
+   "seed_id": "SEED-041",
+   "status": "catalogued_seed"
+  },
+  {
+   "title": "Breedam 1994 - Set 15",
+   "variants": [
+    "CVRPPDTW"
+   ],
+   "instances": 15,
+   "format": "own",
+   "translated_to_vrprep": false,
+   "origin": "VRPWEB (Malaga)",
+   "seed_id": "SEED-042",
+   "status": "catalogued_seed"
+  },
+  {
+   "title": "Breedam 1994 - Set G1",
+   "variants": [
+    "CVRPPDTW"
+   ],
+   "instances": 80,
+   "format": "own",
+   "translated_to_vrprep": false,
+   "origin": "VRPWEB (Malaga)",
+   "seed_id": "SEED-043",
+   "status": "catalogued_seed"
+  },
+  {
+   "title": "Breedam 1994 - Set G2",
+   "variants": [
+    "CVRPPDTW"
+   ],
+   "instances": 80,
+   "format": "own",
+   "translated_to_vrprep": false,
+   "origin": "VRPWEB (Malaga)",
+   "seed_id": "SEED-044",
+   "status": "catalogued_seed"
+  },
+  {
+   "title": "Breedam 1994 - Set G3",
+   "variants": [
+    "CVRPPDTW"
+   ],
+   "instances": 80,
+   "format": "own",
+   "translated_to_vrprep": false,
+   "origin": "VRPWEB (Malaga)",
+   "seed_id": "SEED-045",
+   "status": "catalogued_seed"
+  },
+  {
+   "title": "Breedam 1994 - Set P1",
+   "variants": [
+    "CVRPPDTW"
+   ],
+   "instances": 60,
+   "format": "own",
+   "translated_to_vrprep": false,
+   "origin": "VRPWEB (Malaga)",
+   "seed_id": "SEED-046",
+   "status": "catalogued_seed"
+  },
+  {
+   "title": "Breedam 1994 - Set P2",
+   "variants": [
+    "CVRPPDTW"
+   ],
+   "instances": 60,
+   "format": "own",
+   "translated_to_vrprep": false,
+   "origin": "VRPWEB (Malaga)",
+   "seed_id": "SEED-047",
+   "status": "catalogued_seed"
+  },
+  {
+   "title": "Breedam 1994 - Set T1",
+   "variants": [
+    "CVRPPDTW"
+   ],
+   "instances": 60,
+   "format": "own",
+   "translated_to_vrprep": false,
+   "origin": "VRPWEB (Malaga)",
+   "seed_id": "SEED-048",
+   "status": "catalogued_seed"
+  },
+  {
+   "title": "Breedam 1994 - Set T2",
+   "variants": [
+    "CVRPPDTW"
+   ],
+   "instances": 60,
+   "format": "own",
+   "translated_to_vrprep": false,
+   "origin": "VRPWEB (Malaga)",
+   "seed_id": "SEED-049",
+   "status": "catalogued_seed"
+  },
+  {
+   "title": "VRPLIB (PDPTW)",
+   "variants": [
+    "CVRPPDTW"
+   ],
+   "instances": 77,
+   "format": "TSPLIB95 extension",
+   "translated_to_vrprep": false,
+   "origin": "VRPWEB (Malaga)",
+   "seed_id": "SEED-050",
+   "status": "catalogued_seed"
+  },
+  {
+   "title": "Cordeau et al. 2002a",
+   "variants": [
+    "CVRPTW"
+   ],
+   "instances": 56,
+   "format": "own",
+   "translated_to_vrprep": false,
+   "origin": "VRPWEB (Malaga)",
+   "seed_id": "SEED-051",
+   "status": "catalogued_seed"
+  },
+  {
+   "title": "Homberger",
+   "variants": [
+    "CVRPTW"
+   ],
+   "instances": 300,
+   "format": "own",
+   "translated_to_vrprep": true,
+   "origin": "VRPWEB (Malaga)",
+   "seed_id": "SEED-052",
+   "status": "catalogued_seed"
+  },
+  {
+   "title": "Cordeau et al. 1997",
+   "variants": [
+    "MDVRP"
+   ],
+   "instances": 33,
+   "format": "own",
+   "translated_to_vrprep": false,
+   "origin": "VRPWEB (Malaga)",
+   "seed_id": "SEED-053",
+   "status": "catalogued_seed"
+  },
+  {
+   "title": "Gillet and Johnson 1976",
+   "variants": [
+    "MDVRP"
+   ],
+   "instances": 1,
+   "format": "TSPLIB95",
+   "translated_to_vrprep": true,
+   "origin": "VRPWEB (Malaga)",
+   "seed_id": "SEED-054",
+   "status": "catalogued_seed"
+  },
+  {
+   "title": "Cordeau et al. 2004",
+   "variants": [
+    "MDVRPTW"
+   ],
+   "instances": 20,
+   "format": "own",
+   "translated_to_vrprep": false,
+   "origin": "VRPWEB (Malaga)",
+   "seed_id": "SEED-055",
+   "status": "catalogued_seed"
+  },
+  {
+   "title": "Cordeau et al. 1998",
+   "variants": [
+    "PVRP"
+   ],
+   "instances": 42,
+   "format": "own",
+   "translated_to_vrprep": false,
+   "origin": "VRPWEB (Malaga)",
+   "seed_id": "SEED-056",
+   "status": "catalogued_seed"
+  },
+  {
+   "title": "Cordeau et al. 2001",
+   "variants": [
+    "PVRPTW"
+   ],
+   "instances": 20,
+   "format": "own",
+   "translated_to_vrprep": false,
+   "origin": "VRPWEB (Malaga)",
+   "seed_id": "SEED-057",
+   "status": "catalogued_seed"
+  },
+  {
+   "title": "Cristiansen and Lysgaard 2007",
+   "variants": [
+    "VRPSD"
+   ],
+   "instances": 40,
+   "format": null,
+   "translated_to_vrprep": true,
+   "origin": "other sources",
+   "seed_id": "SEED-058",
+   "status": "catalogued_seed"
+  },
+  {
+   "title": "Chao 2002",
+   "variants": [
+    "TTRP"
+   ],
+   "instances": 21,
+   "format": null,
+   "translated_to_vrprep": false,
+   "origin": "other sources",
+   "seed_id": "SEED-059",
+   "status": "catalogued_seed"
+  },
+  {
+   "title": "El Fallahi et al. 2008 - Set 1",
+   "variants": [
+    "MC-VRP"
+   ],
+   "instances": 20,
+   "format": null,
+   "translated_to_vrprep": false,
+   "origin": "other sources",
+   "seed_id": "SEED-060",
+   "status": "catalogued_seed"
+  },
+  {
+   "title": "El Fallahi et al. 2008 - Set 2",
+   "variants": [
+    "MC-VRP"
+   ],
+   "instances": 20,
+   "format": null,
+   "translated_to_vrprep": false,
+   "origin": "other sources",
+   "seed_id": "SEED-061",
+   "status": "catalogued_seed"
+  },
+  {
+   "title": "Lin et al. 2010",
+   "variants": [
+    "TTRP"
+   ],
+   "instances": 36,
+   "format": null,
+   "translated_to_vrprep": false,
+   "origin": "other sources",
+   "seed_id": "SEED-062",
+   "status": "catalogued_seed"
+  },
+  {
+   "title": "Mendoza et al. 2010",
+   "variants": [
+    "MC-VRPSD"
+   ],
+   "instances": 180,
+   "format": null,
+   "translated_to_vrprep": true,
+   "origin": "other sources",
+   "seed_id": "SEED-063",
+   "status": "catalogued_seed"
+  },
+  {
+   "title": "Mendoza et al. 2014",
+   "variants": [
+    "VRPSD-DC"
+   ],
+   "instances": 39,
+   "format": null,
+   "translated_to_vrprep": true,
+   "origin": "other sources",
+   "seed_id": "SEED-064",
+   "status": "catalogued_seed"
+  },
+  {
+   "title": "Villegas et al. 2010",
+   "variants": [
+    "STTRPSD"
+   ],
+   "instances": 32,
+   "format": null,
+   "translated_to_vrprep": false,
+   "origin": "other sources",
+   "seed_id": "SEED-065",
+   "status": "catalogued_seed"
+  }
+ ]
+}

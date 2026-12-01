@@ -27,15 +27,21 @@ def make_lock(root=None, dataset=None) -> dict:
     used = sorted({i.dataset_id for i in infos if i.dataset_id})
     ds = {d: {"doi": cards.get(d, {}).get("doi"), "source_url": cards.get(d, {}).get("source", {}).get("url"),
               "licence": cards.get(d, {}).get("licence", {}).get("text")} for d in used}
-    return {"lock_version": LOCK_VERSION, "evrp_bench_version": _version(root),
+    lock = {"lock_version": LOCK_VERSION, "evrp_bench_version": _version(root),
             "datasets": ds, "instances": dict(sorted(insts.items()))}
+    if dataset is None:  # VRP-REP pool is pinned too (kept in a separate section)
+        from .vrprep import list_vrprep_instances
+        vp = list_vrprep_instances(root=root)
+        if vp:
+            lock["vrprep_instances"] = {i.id: {"sha256": i.sha256, "path": i.path, "variant": i.variant} for i in sorted(vp, key=lambda x: x.id)}
+    return lock
 
 
 def verify_lock(lock: dict, root=None) -> list:
     """Return a list of problems: missing files, hash mismatches (empty = lock verified)."""
     root = repo_root(root)
     problems = []
-    for iid, meta in lock["instances"].items():
+    for iid, meta in {**lock["instances"], **lock.get("vrprep_instances", {})}.items():
         p = root / meta["path"]
         if not p.exists():
             problems.append(f"{iid}: file missing ({meta['path']})")

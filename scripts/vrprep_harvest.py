@@ -43,6 +43,48 @@ SAFE_CC = re.compile(r"\bCC0\b|public domain|\bCC[ -]BY(?![ -]N[CD])(?:[ -]SA)?\
 NONCOMMERCIAL = re.compile(r"\bCC[ -]BY[ -]NC|non-?commercial", re.I)
 
 
+YEAR_ID = re.compile(r"\b(20\d\d-\d{4})\b")          # VRP-REP dataset ids look like 2016-0020
+BROWSER_UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36 evrp-benchmark-datasets"
+
+
+def get(url, ua=None):
+    """GET that never raises: returns (status, text). status 0 = network error (text holds the reason)."""
+    import urllib.error
+    import urllib.request
+    req = urllib.request.Request(url, headers={"User-Agent": ua or BROWSER_UA, "Accept": "text/html,application/json,*/*"})
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            return r.status, r.read(20 * 1024 * 1024).decode("utf-8", "replace")
+    except urllib.error.HTTPError as e:
+        return e.code, e.read(4000).decode("utf-8", "replace")
+    except Exception as e:  # noqa: BLE001
+        return 0, f"{type(e).__name__}: {e}"
+
+
+class Debug:
+    """Collects everything needed to understand a failed discovery from the workflow artifact alone."""
+    def __init__(self, directory):
+        self.dir = Path(directory)
+        self.dir.mkdir(parents=True, exist_ok=True)
+        self.probes, self.responses = [], []
+
+    def probe(self, label, url, status, text):
+        title = re.search(r"<title[^>]*>(.*?)</title>", text or "", re.I | re.S)
+        self.probes.append({"label": label, "url": url, "status": status, "bytes": len(text or ""),
+                            "title": " ".join(title.group(1).split()) if title else None,
+                            "anchors": len(re.findall(r"<a\s", text or "", re.I)),
+                            "blocked_hint": bool(re.search(r"just a moment|cloudflare|captcha|access denied", text or "", re.I))})
+
+    def save(self, name, content):
+        mode = "wb" if isinstance(content, bytes) else "w"
+        with open(self.dir / name, mode, **({} if mode == "wb" else {"encoding": "utf-8"})) as f:
+            f.write(content[:400_000])
+
+    def finish(self):
+        (self.dir / "probes.json").write_text(json.dumps(self.probes, indent=1))
+        (self.dir / "responses.json").write_text(json.dumps(self.responses, indent=1))
+
+
 class TextParser(HTMLParser):
     """Collect title, h1 and visible text."""
     def __init__(self):
@@ -131,80 +173,162 @@ def fetch(url):
     return acq.request(url, timeout=60, max_bytes=20 * 1024 * 1024).decode("utf-8", "replace")
 
 
-def render(url):
+def render(url, dbg=None, tag="page"):
+    """Render with Playwright; also records every network response (the JSON/XHR behind JS-built lists)."""
     try:
         from playwright.sync_api import sync_playwright
     except ImportError:
         raise SystemExit("--render needs Playwright: pip install playwright && playwright install --with-deps chromium")
+    bodies = []
     with sync_playwright() as p:
         b = p.chromium.launch()
-        page = b.new_page()
+        page = b.new_page(user_agent=BROWSER_UA)
+
+        def on_response(r):
+            try:
+                ctype = r.headers.get("content-type", "")
+                rec = {"page": tag, "url": r.url, "status": r.status, "content_type": ctype}
+                if any(k in ctype for k in ("json", "xml", "text", "javascript")) and "google" not in r.url:
+                    body = r.text()
+                    rec["bytes"] = len(body)
+                    rec["sample"] = body[:600]
+                    bodies.append(body)
+                if dbg is not None:
+                    dbg.responses.append(rec)
+            except Exception:  # noqa: BLE001  (redirects / aborted requests have no body)
+                pass
+        page.on("response", on_response)
         page.goto(url, wait_until="networkidle")
+        page.wait_for_timeout(2500)
+        for sel in ("select[name$='_length']", "select.dataTables_length", "select[name='length']"):
+            try:                                           # DataTables-style "show N entries": pick the largest
+                opts = page.eval_on_selector(sel, "e => Array.from(e.options).map(o => o.value)")
+                if opts:
+                    page.select_option(sel, opts[-1])
+                    page.wait_for_timeout(1500)
+                    break
+            except Exception:  # noqa: BLE001
+                continue
+        for _ in range(4):                                 # trigger lazy / infinite-scroll lists
+            page.mouse.wheel(0, 4000)
+            page.wait_for_timeout(500)
         html = page.content()
+        if dbg is not None:
+            try:
+                dbg.save(f"{tag}-rendered.png", page.screenshot(full_page=True))
+            except Exception:  # noqa: BLE001
+                pass
         b.close()
-    return html
+    return html + "\n<!--network-bodies-->\n" + "\n".join(bodies)
 
 
-def discover_ids(base, args, log):
-    """Return {vrprep_id: item_url} using the strategies in order."""
+def known_ids():
+    """Dataset ids this repository already references (acquisition/sources.json) - used as sanity probes."""
+    try:
+        src = json.loads((ROOT / "acquisition" / "sources.json").read_text())["sources"]
+    except Exception:  # noqa: BLE001
+        return []
+    return sorted({v["source_id"] for v in src.values() if v.get("adapter") == "vrp_rep" and v.get("source_id")})
+
+
+def discover_ids(base, args, log, dbg):
+    """Return ({vrprep_id: item_url}, {variant slug: url}, {reference id: url}). Strategies, in order:
+    anchors in static HTML -> anchors/ids in rendered DOM + network bodies -> ids in text -> id enumeration."""
     found, variants, refs = {}, {}, {}
+
+    def absorb(page_name, html):
+        lks = links(html, f"{base}/{page_name}")
+        for kind, target in (("datasets", found), ("variants", variants), ("references", refs)):
+            for slug, (u, _t) in kind_links(lks, kind).items():
+                target.setdefault(slug, u)
+        if page_name == "datasets.html":                    # ids present as plain text / JSON (no anchors)
+            for vid in YEAR_ID.findall(html):
+                found.setdefault(vid, f"{base}/datasets/item/{vid}.html")
+        return lks
+
     for page_name in ("datasets.html", "variants.html", "references.html"):
         url = f"{base}/{page_name}"
-        try:
-            html = render(url) if args.render else fetch(url)
-        except acq.AcquisitionError as e:
-            log.append(f"- could not read {url}: {e}")
-            continue
-        lks = links(html, url)
-        # follow simple pagination links once
-        for u, t in lks:
-            if re.search(r"[?&]page=\d+", u) and u.split("#")[0] not in (url,):
-                try:
-                    lks += links(render(u) if args.render else fetch(u), u)
-                except acq.AcquisitionError:
-                    pass
-        for kind, target in (("datasets", found), ("variants", variants), ("references", refs)):
-            for slug, (u, t) in kind_links(lks, kind).items():
-                target.setdefault(slug, u)
-        log.append(f"- {page_name}: {len(found)} dataset / {len(variants)} variant / {len(refs)} reference links so far")
-    if not found and args.enumerate:
-        y1, y2 = (int(x) for x in args.enumerate.split(":"))
+        status, html = get(url)
+        dbg.probe(f"static {page_name}", url, status, html)
+        dbg.save(f"{page_name}-static.html", html)
+        absorb(page_name, html)
+        if args.render:
+            try:
+                rendered = render(url, dbg, page_name.replace(".html", ""))
+                dbg.probe(f"rendered {page_name}", url, 200, rendered)
+                dbg.save(f"{page_name}-rendered.html", rendered)
+                lks = absorb(page_name, rendered)
+                for u, _t in lks:                           # follow pagination once
+                    if re.search(r"[?&]page=\d+", u) and u.split("#")[0] != url:
+                        absorb(page_name, render(u, dbg, "page"))
+            except SystemExit:
+                raise
+            except Exception as e:  # noqa: BLE001
+                log.append(f"- render failed for {page_name}: {type(e).__name__}: {e}")
+        log.append(f"- {page_name}: HTTP {status}; running totals {len(found)} dataset / {len(variants)} variant / {len(refs)} reference")
+
+    for vid in known_ids():                                  # does a known item page exist and is it reachable?
+        url = f"{base}/datasets/item/{vid}.html"
+        st, html = get(url)
+        dbg.probe(f"known item {vid}", url, st, html)
+        dbg.save(f"item-{vid}.html", html)
+        log.append(f"- known item {vid}: HTTP {st}, {len(re.findall(r'<a\s', html, re.I))} anchors")
+        if st == 200:
+            found.setdefault(vid, url)
+
+    if len(found) <= len(known_ids()) and not args.no_enumerate:
+        y1, y2 = (int(x) for x in (args.enumerate or f"2014:{datetime.now(timezone.utc).year}").split(":"))
+        codes = {}
         for year in range(y1, y2 + 1):
             miss = 0
             for n in range(1, 10000):
                 vid = f"{year}-{n:04d}"
                 url = f"{base}/datasets/item/{vid}.html"
-                try:
-                    fetch(url)
+                st, html = get(url)
+                codes[st] = codes.get(st, 0) + 1
+                if st == 200:
                     found[vid] = url
                     miss = 0
-                except acq.AcquisitionError:
+                else:
                     miss += 1
                     if miss >= args.max_miss:
                         break
                 time.sleep(args.delay)
-        log.append(f"- enumeration {args.enumerate}: {len(found)} dataset pages found")
+        log.append(f"- id enumeration {y1}:{y2}: {len(found)} dataset pages; HTTP status counts {codes}")
     return found, variants, refs
 
 
 def cmd_discover(args):
     base = args.base_url.rstrip("/")
     log = [f"# VRP-REP discovery report", "", f"Base URL: {base}", f"Started: {datetime.now(timezone.utc).isoformat()}", ""]
-    found, variants, refs = discover_ids(base, args, log)
+    dbg = Debug(args.debug_dir)
+    found, variants, refs = discover_ids(base, args, log, dbg)
     if not found:
-        log += ["", "**No dataset pages found.** The lists are probably built by JavaScript: re-run with `--render`, "
-                    "or with `--enumerate 2014:2026`. The catalogue was left unchanged."]
+        dbg.finish()
+        log += ["", "**No dataset pages found.** The catalogue was left unchanged. Open the `vrprep-debug/` artifact: "
+                    "`probes.json` shows the HTTP status, title and anchor count of every page requested (look for 403/blocked hints), "
+                    "`*-rendered.html` / `*.png` show what the browser saw, and `responses.json` lists the network calls behind the lists."]
         Path(args.report).write_text("\n".join(log) + "\n")
         print("\n".join(log))
         return 2
     datasets, failures = [], []
     for vid, url in sorted(found.items()):
         try:
-            html = render(url) if args.render else fetch(url)
-            datasets.append(parse_dataset_page(html, url))
+            st, html = get(url)
+            if st != 200 and args.render:
+                html, st = render(url, dbg, "item"), 200
+            if st != 200:
+                raise acq.AcquisitionError(f"HTTP {st}")
+            rec = parse_dataset_page(html, url)
+            if not rec["download_urls"] and args.render:       # download links may be added by JavaScript
+                rec = parse_dataset_page(render(url, dbg, "item"), url)
+            datasets.append(rec)
+            if len(datasets) <= 3:
+                dbg.save(f"item-{vid}-parsed.json", json.dumps(rec, indent=1))
         except acq.AcquisitionError as e:
             failures.append(f"{vid}: {e}")
         time.sleep(args.delay)
+    dbg.finish()
     cat = {"origin": "harvested", "base_url": base, "harvested_utc": datetime.now(timezone.utc).isoformat(),
            "method": "render" if args.render else ("enumerate" if args.enumerate and not variants else "static"),
            "datasets": datasets}
@@ -363,7 +487,9 @@ def main(argv=None):
     ap.add_argument("mode", choices=["discover", "plan", "download"])
     ap.add_argument("--base-url", default=DEFAULT_BASE)
     ap.add_argument("--render", action="store_true", help="render pages with Playwright (JS-built lists)")
-    ap.add_argument("--enumerate", help="YEAR1:YEAR2 id probing fallback")
+    ap.add_argument("--enumerate", help="YEAR1:YEAR2 id probing (default 2014:<current year>, used automatically when nothing else is found)")
+    ap.add_argument("--no-enumerate", action="store_true", help="disable the automatic id-enumeration fallback")
+    ap.add_argument("--debug-dir", default="vrprep-debug", help="where discovery diagnostics are written")
     ap.add_argument("--max-miss", type=int, default=15)
     ap.add_argument("--delay", type=float, default=1.0, help="seconds between requests (be polite)")
     ap.add_argument("--variant", help="comma-separated variant codes, e.g. VRPTW,CVRP")

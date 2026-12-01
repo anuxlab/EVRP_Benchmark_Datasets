@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.6.1 — 2026-12-01
+
+- **VRP-REP discovery hardened after the first live run** (Playwright rendered the pages but found no dataset links, so nothing was catalogued). Discovery now:
+  - records a `vrprep-debug/` bundle (HTTP status, title, anchor count and blocked-page hints per request; static and rendered HTML; screenshots; every network response seen while rendering) uploaded with the workflow artifact;
+  - extracts dataset ids (`YYYY-NNNN`) from plain text, rendered DOM and network bodies, not only from anchors;
+  - handles "show N entries" selects and lazy-loaded lists when rendering;
+  - probes ids already referenced in `acquisition/sources.json` (e.g. 2016-0020) as a reachability check;
+  - automatically falls back to id enumeration (`2014:<current year>`) when nothing else is found (`--no-enumerate` to disable);
+  - uses a browser-like User-Agent and never raises on HTTP errors, so a 403 shows up in the report.
+- Tests: 3 new (58 total in the supplied snapshot).
+
+
 ## 0.6.0 — 2026-12-01
 
 - **VRP-REP pool with variant-based storage.** New naming convention puts the problem variant in every path and ID: `data/raw/vrp-rep/<VARIANT>/<vrprep-id>_<slug>/<instance>.xml`, instance id `VRPREP/<VARIANT>/<vrprep-id>/<stem>`, dataset id `VRPREP-<vrprep-id>`. Multi-variant datasets are stored once under their primary variant and found under every variant through the catalogue.

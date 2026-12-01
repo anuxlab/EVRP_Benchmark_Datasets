@@ -30,7 +30,7 @@ on:
         type: boolean
         default: false
       enumerate_ids:
-        description: "discover fallback: probe dataset ids, e.g. 2014:2026 (empty = off)"
+        description: "discover: id range to probe, e.g. 2014:2026 (empty = automatic 2014:current year when nothing else is found)"
         required: false
         type: string
         default: ""
@@ -116,6 +116,7 @@ jobs:
             runner-logs/
             acquisition-staging/vrprep/results.json
             data/vrprep/
+            vrprep-debug/
           if-no-files-found: warn
           retention-days: 90
 

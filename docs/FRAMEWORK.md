@@ -58,7 +58,7 @@ Distances are unrounded Euclidean; travel time is `d / v` (`v = 1` when the sour
 | reader / index / listing API | `evrp_bench.vrprep`, `evrp_bench.variants` |
 | harvester | `scripts/vrprep_harvest.py` + `.github/workflows/vrprep-acquisition.yml` |
 
-Harvest sequence: run the workflow with `mode=discover` (add `render` if the lists are JavaScript-built, or `enumerate_ids=2014:2026` as a fallback) and review the report; then `mode=download` with a `variant` and a small `max_datasets`, review the PR (licences, inventory, lock), merge, repeat. The harvester has only been tested against a local mock of the site; the first live `discover` run is the real check of the HTML heuristics.
+Harvest sequence: run the workflow with `mode=discover` (add `render` if the lists are JavaScript-built, or `enumerate_ids=2014:2026` as a fallback) and review the report; then `mode=download` with a `variant` and a small `max_datasets`, review the PR (licences, inventory, lock), merge, repeat. The harvester is tested against a local mock of the site. The first live run (0.6.0) found no dataset links, which led to the diagnostics added in 0.6.1: if `discover` still finds nothing, download the `vrprep-discover-*` artifact and read `vrprep-debug/probes.json` (HTTP status per page), `responses.json` (the network calls behind the lists) and the rendered HTML/screenshots.
 
 ## Not yet implemented
 

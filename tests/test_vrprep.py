@@ -184,7 +184,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         path = self.path.split("?")[0]
         if path in self.site:
-            body, ctype = self.site[path].encode(), "text/html"
+            val = self.site[path]
+            if isinstance(val, tuple):                      # (status, body) for error simulations
+                self.send_response(val[0]); self.end_headers(); self.wfile.write(val[1].encode()); return
+            body, ctype = val.encode(), "text/html"
         elif path in BLOBS:
             body, ctype = BLOBS[path], "application/zip"
         else:
@@ -246,6 +249,54 @@ def test_discover_falls_back_to_id_enumeration(tmp_path):
         srv.close()
     assert r.returncode == 0, r.stdout + r.stderr
     assert len(json.loads((root / "data/vrprep/catalogue.json").read_text())["datasets"]) == 4
+
+
+def test_ids_found_in_plain_text_without_anchors(tmp_path):
+    root = make_root(tmp_path)
+    site = {**SITE, "/datasets.html": "<html><body><table><tr><td>2099-0001</td><td>Open TW set</td></tr>"
+                                      "<tr><td>2099-0002</td></tr></table></body></html>"}
+    srv = Server(site)
+    try:
+        r = harvest(root, "discover", "--base-url", srv.url, "--no-enumerate")
+    finally:
+        srv.close()
+    assert r.returncode == 0, r.stdout + r.stderr
+    ids = {d["vrprep_id"] for d in json.loads((root / "data/vrprep/catalogue.json").read_text())["datasets"]}
+    assert ids == {"2099-0001", "2099-0002"}
+
+
+def test_failed_discovery_writes_diagnostics(tmp_path):
+    root = make_root(tmp_path)
+    site = {"/datasets.html": "<html><title>Datasets - VRP-REP</title><body><div id='app'></div></body></html>",
+            "/variants.html": (403, "<html><title>Just a moment...</title>Cloudflare</html>"),
+            "/references.html": "<html></html>"}
+    srv = Server(site)
+    try:
+        r = harvest(root, "discover", "--base-url", srv.url, "--no-enumerate")
+    finally:
+        srv.close()
+    assert r.returncode == 2 and "vrprep-debug" in r.stdout
+    probes = json.loads((root / "vrprep-debug/probes.json").read_text())
+    by = {p["label"]: p for p in probes}
+    assert by["static datasets.html"]["status"] == 200 and by["static datasets.html"]["anchors"] == 0
+    assert by["static datasets.html"]["title"] == "Datasets - VRP-REP"
+    assert by["static variants.html"]["status"] == 403 and by["static variants.html"]["blocked_hint"]
+    assert (root / "vrprep-debug/datasets.html-static.html").exists()
+    assert not (root / "data/vrprep/catalogue.json").exists()          # catalogue untouched on failure
+
+
+def test_known_ids_are_probed(tmp_path):
+    root = make_root(tmp_path)
+    (root / "acquisition").mkdir()
+    (root / "acquisition/sources.json").write_text(json.dumps({"sources": {"X": {"adapter": "vrp_rep", "source_id": "2099-0001"}}}))
+    site = {k: v for k, v in SITE.items() if k.startswith("/datasets/item/")}
+    srv = Server(site)
+    try:
+        r = harvest(root, "discover", "--base-url", srv.url, "--no-enumerate")
+    finally:
+        srv.close()
+    assert "known item 2099-0001: HTTP 200" in r.stdout
+    assert [d["vrprep_id"] for d in json.loads((root / "data/vrprep/catalogue.json").read_text())["datasets"]] == ["2099-0001"]
 
 
 def test_download_stores_by_variant_and_gates_licences(tmp_path):

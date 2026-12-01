@@ -1,0 +1,52 @@
+{
+  "card_version": 1,
+  "id": "EVRP-008",
+  "name": "V2G and dynamic energy pricing extended EVRPTW",
+  "problem_families": [
+    "EVRPTW-V2G",
+    "time-of-use energy pricing"
+  ],
+  "source": {
+    "adapter": "mendeley",
+    "source_id": "dmnhggw478",
+    "version": "1",
+    "url": "https://data.mendeley.com/datasets/dmnhggw478/1",
+    "destination": "data/raw/v2g-dynamic-pricing"
+  },
+  "doi": "10.17632/dmnhggw478.1",
+  "published_instances": null,
+  "key_parameters": [
+    "base EVRPTW data",
+    "vehicle-to-grid capability",
+    "time-of-use energy tariffs",
+    "time-dependent charge/discharge decisions"
+  ],
+  "compatibility": {
+    "EVRPTW-V2G-DP": "candidate_direct (schema validation pending)",
+    "static_EVPR": "conditional_fit"
+  },
+  "licence": {
+    "text": "CC BY 4.0",
+    "gate": "verified",
+    "redistribute": true,
+    "evidence_url": "https://data.mendeley.com/datasets/dmnhggw478/1"
+  },
+  "citations": [
+    {
+      "id": "P10",
+      "doi": "10.17632/dmnhggw478.1",
+      "title": "Extended Benchmark Instances for the Electric Vehicle Routing Problem with V2G and Dynamic Energy Pricing",
+      "authors": "Luis Fernando Rodriguez Jimenez",
+      "year": 2026,
+      "venue": "Mendeley Data, Version 1",
+      "url": "https://doi.org/10.17632/dmnhggw478.1"
+    }
+  ],
+  "parser": null,
+  "local": {
+    "status": "catalogued_not_yet_ingested",
+    "instances": 0,
+    "folder": "data/raw/v2g-dynamic-pricing"
+  },
+  "notes": "Mendeley data record is available; inspect files and any linked paper before promoting compatibility to direct_fit."
+}

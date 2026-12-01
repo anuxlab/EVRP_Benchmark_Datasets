@@ -1,0 +1,60 @@
+{
+  "card_version": 1,
+  "id": "EVRP-014",
+  "name": "Electric vehicle-drone routing instances (adjacent family)",
+  "problem_families": [
+    "EV-drone routing",
+    "synchronised truck-drone routing"
+  ],
+  "source": {
+    "adapter": "github",
+    "source_id": "setyotw/EVDRP_instances",
+    "version": "main (pin resolved commit)",
+    "url": "https://github.com/setyotw/EVDRP_instances",
+    "destination": "data/raw/electric-vehicle-drone-routing"
+  },
+  "doi": null,
+  "published_instances": 128,
+  "key_parameters": [
+    "Schneider-derived EVRP nodes",
+    "drone service/synchronization attributes",
+    "vehicle and drone operational parameters"
+  ],
+  "compatibility": {
+    "EVDRP": "direct_fit",
+    "freight_EVPRTW": "not_applicable"
+  },
+  "licence": {
+    "text": "repository states CC0-1.0",
+    "gate": "verified",
+    "redistribute": true,
+    "evidence_url": "https://github.com/setyotw/EVDRP_instances"
+  },
+  "citations": [
+    {
+      "id": "P17",
+      "doi": "10.1016/j.swevo.2023.101295",
+      "title": "Solving electric vehicle–drone routing problem using memetic algorithm",
+      "authors": "Setyo Tri Windras Mara, Ruhul Sarker, Daryl Essam, Saber Elsayed",
+      "year": 2023,
+      "venue": "Swarm and Evolutionary Computation, 79, 101295",
+      "url": "https://doi.org/10.1016/j.swevo.2023.101295"
+    },
+    {
+      "id": "P01",
+      "doi": "10.1287/trsc.2013.0490",
+      "title": "The Electric Vehicle-Routing Problem with Time Windows and Recharging Stations",
+      "authors": "Michael Schneider, Andreas Stenger, Dominik Goeke",
+      "year": 2014,
+      "venue": "Transportation Science, 48(4), 500–520",
+      "url": "https://doi.org/10.1287/trsc.2013.0490"
+    }
+  ],
+  "parser": null,
+  "local": {
+    "status": "catalogued_not_yet_ingested",
+    "instances": 0,
+    "folder": "data/raw/electric-vehicle-drone-routing"
+  },
+  "notes": "128 instances adapted from Schneider et al. Cite Mara et al. (2023) for EVDRP and Schneider et al. (2014) as the parent benchmark source. Separate adjacent problem family, not standard EVRP."
+}

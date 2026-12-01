@@ -46,6 +46,15 @@ jobs:
           set -o pipefail
           PYTHONPATH=src python -m evrp_bench.runner --data data/raw --out reports --dataset all --problem-variant all --instance-mode all 2>&1 | tee runner-logs/corpus.txt
 
+      - name: Check dataset cards, semantic validation and corpus lock
+        run: |
+          set -o pipefail
+          {
+            PYTHONPATH=src python -m evrp_bench.cli cards --check
+            PYTHONPATH=src python -m evrp_bench.cli validate --semantic
+            PYTHONPATH=src python -m evrp_bench.cli verify data/evrp.lock.json
+          } 2>&1 | tee runner-logs/framework.txt
+
       - name: Upload PR validation evidence
         if: always()
         uses: actions/upload-artifact@v7

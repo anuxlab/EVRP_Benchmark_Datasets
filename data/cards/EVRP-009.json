@@ -1,0 +1,63 @@
+{
+  "card_version": 1,
+  "id": "EVRP-009",
+  "name": "Gradient-aware EVRPTW with altitude information",
+  "problem_families": [
+    "EVRPTW-GR",
+    "gradient/load-dependent energy",
+    "regenerative braking"
+  ],
+  "source": {
+    "adapter": "mendeley",
+    "source_id": "srfdbp2twv",
+    "version": "1",
+    "url": "https://data.mendeley.com/datasets/srfdbp2twv/1",
+    "destination": "data/raw/gradient-aware-evrptw"
+  },
+  "doi": "10.17632/srfdbp2twv.1",
+  "published_instances": null,
+  "key_parameters": [
+    "Schneider base instance fields",
+    "altitude/elevation",
+    "road gradient",
+    "regenerative braking",
+    "load dynamics"
+  ],
+  "compatibility": {
+    "EVRPTW-GR": "candidate_direct (schema validation pending)",
+    "base_EVPRTW": "conditional_fit"
+  },
+  "licence": {
+    "text": "CC BY 4.0",
+    "gate": "verified",
+    "redistribute": true,
+    "evidence_url": "https://data.mendeley.com/datasets/srfdbp2twv/1"
+  },
+  "citations": [
+    {
+      "id": "P01",
+      "doi": "10.1287/trsc.2013.0490",
+      "title": "The Electric Vehicle-Routing Problem with Time Windows and Recharging Stations",
+      "authors": "Michael Schneider, Andreas Stenger, Dominik Goeke",
+      "year": 2014,
+      "venue": "Transportation Science, 48(4), 500–520",
+      "url": "https://doi.org/10.1287/trsc.2013.0490"
+    },
+    {
+      "id": "P09",
+      "doi": null,
+      "title": "Uphill Struggles, Downhill Gains: How Road Gradients and Load Dynamics Influence Electric Vehicle Routing Decisions?",
+      "authors": "Sina Rastani, Merve Keskin, Tugce Yuksel, Bülent Çatay",
+      "year": 2025,
+      "venue": "European Journal of Operational Research (dataset record describes article as to appear)",
+      "url": "https://data.mendeley.com/datasets/srfdbp2twv/1"
+    }
+  ],
+  "parser": null,
+  "local": {
+    "status": "catalogued_not_yet_ingested",
+    "instances": 0,
+    "folder": "data/raw/gradient-aware-evrptw"
+  },
+  "notes": "Dataset record explicitly describes modified Schneider instances; preserve parent-child derivation and inspect Description.docx for exact parameter units."
+}

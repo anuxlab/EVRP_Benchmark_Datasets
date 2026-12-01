@@ -85,6 +85,29 @@ See [Dataset catalogue](DATASET_CATALOG.md) and [Problem taxonomy](docs/PROBLEM_
 4. Review [data/acquisition_status.csv](data/acquisition_status.csv) before assuming a dataset is locally available.
 5. Read [citation and provenance rules](docs/CITATION_AND_PROVENANCE.md) before publishing results.
 
+## Use the collection (Python API and CLI)
+
+```bash
+pip install -e .            # no runtime dependencies
+evrp datasets               # 15 dataset cards: licence gate, local count, DOI
+evrp list --dataset EVRP-002 --customers 10:100 --time-windows
+evrp show EVRP-002/c101C10 --semantic
+evrp validate --semantic    # structural + semantic checks on the whole local corpus
+evrp lock -o evrp.lock.json && evrp verify evrp.lock.json   # pin the exact corpus for a paper
+evrp cite EVRP-002/c101C10  # BibTeX for the dataset record and its paper
+evrp export EVRP-001/E-n22-k4 --format vrplib -o E-n22-k4.vrp  # CVRP relaxation, labelled as such
+evrp pull EVRP-004          # plan an acquisition; refuses manual_review licence gates
+```
+
+```python
+import evrp_bench as evrp
+for inst in evrp.iter_instances(dataset="EVRP-002", customers=(10, 100), time_windows=True):
+    assert evrp.check_instance(inst)["status"] == "passed"   # necessary conditions only
+    print(inst.id, inst.n_customers, inst.vehicle.battery_capacity, inst.provenance["dataset_doi"])
+```
+
+See [docs/FRAMEWORK.md](docs/FRAMEWORK.md) for the design, the semantic checks and how to add a dataset.
+
 ## Local installation and validation
 
 ```bash

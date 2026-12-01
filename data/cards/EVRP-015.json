@@ -1,0 +1,43 @@
+{
+  "card_version": 1,
+  "id": "EVRP-015",
+  "name": "EM-DARP electric shuttle demand-responsive routing dataset (adjacent family)",
+  "problem_families": [
+    "electric mobility DARP",
+    "electric shuttle routing",
+    "demand-responsive transport"
+  ],
+  "source": {
+    "adapter": "zenodo",
+    "source_id": "23468137",
+    "version": "v1",
+    "url": "https://zenodo.org/records/23468137",
+    "destination": "data/raw/electric-shuttle-darp"
+  },
+  "doi": "10.5281/zenodo.23468137",
+  "published_instances": null,
+  "key_parameters": [
+    "benchmark_instances.csv",
+    "benchmark_instances.json",
+    "benchmark_instances.tex",
+    "electric shuttle routing parameters (inspect release metadata)"
+  ],
+  "compatibility": {
+    "EM-DARP": "candidate_direct (dataset files and associated paper need inspection)",
+    "freight_EVPRTW": "not_applicable"
+  },
+  "licence": {
+    "text": "verify exact Zenodo record licence before redistribution",
+    "gate": "manual_review",
+    "redistribute": false,
+    "evidence_url": "https://zenodo.org/records/23468137"
+  },
+  "citations": [],
+  "parser": null,
+  "local": {
+    "status": "catalogued_not_yet_ingested",
+    "instances": 0,
+    "folder": "data/raw/electric-shuttle-darp"
+  },
+  "notes": "New adjacent dataset published 19 October 2026. It is a DARP/mobility dataset, not a conventional freight EVRP benchmark; retain as a separate family."
+}

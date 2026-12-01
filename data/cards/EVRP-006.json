@@ -1,0 +1,54 @@
+{
+  "card_version": 1,
+  "id": "EVRP-006",
+  "name": "Felipe et al. GVRP multiple technologies and partial recharges",
+  "problem_families": [
+    "GVRP-MTPR",
+    "multiple charging technologies",
+    "partial recharge"
+  ],
+  "source": {
+    "adapter": "vrp_rep",
+    "source_id": "2018-0004",
+    "version": "VRP-REP ID 2018-0004",
+    "url": "https://www.vrp-rep.org/datasets/item/2018-0004.html",
+    "destination": "data/raw/felipe-multiple-technologies"
+  },
+  "doi": null,
+  "published_instances": 41,
+  "key_parameters": [
+    "multiple recharge technologies",
+    "station/technology compatibility",
+    "partial recharge amounts",
+    "vehicle autonomy",
+    "geographical instance attributes"
+  ],
+  "compatibility": {
+    "GVRP-MTPR": "direct_fit",
+    "single_technology_EVRP": "conditional_fit (restrict technology choices)"
+  },
+  "licence": {
+    "text": "VRP-REP public listing; source terms to be checked",
+    "gate": "manual_review",
+    "redistribute": false,
+    "evidence_url": "https://www.vrp-rep.org/datasets/item/2018-0004.html"
+  },
+  "citations": [
+    {
+      "id": "P06",
+      "doi": "10.1016/j.tre.2014.09.003",
+      "title": "A heuristic approach for the green vehicle routing problem with multiple technologies and partial recharges",
+      "authors": "Ángel Felipe, M. Teresa Ortuño, Giovanni Righini, Gregorio Tirado",
+      "year": 2014,
+      "venue": "Transportation Research Part E: Logistics and Transportation Review, 71, 111–128",
+      "url": "https://doi.org/10.1016/j.tre.2014.09.003"
+    }
+  ],
+  "parser": null,
+  "local": {
+    "status": "catalogued_not_yet_ingested",
+    "instances": 0,
+    "folder": "data/raw/felipe-multiple-technologies"
+  },
+  "notes": "VRP-REP currently catalogues 41 instances; some review literature describes a 60-instance FORT collection. Treat the discrepancy as unresolved until the precise release/archive is reconciled; do not combine counts."
+}

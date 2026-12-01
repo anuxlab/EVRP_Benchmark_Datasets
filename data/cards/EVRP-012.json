@@ -1,0 +1,62 @@
+{
+  "card_version": 1,
+  "id": "EVRP-012",
+  "name": "Mixed-fleet VRP with low-emission zones (EVRPTW-derived + Milan case)",
+  "problem_families": [
+    "mixed-fleet EVRP",
+    "low-emission-zone routing",
+    "real-road case study"
+  ],
+  "source": {
+    "adapter": "mendeley",
+    "source_id": "np452gmj7f",
+    "version": "2",
+    "url": "https://data.mendeley.com/datasets/np452gmj7f/2",
+    "destination": "data/raw/low-emission-zones-mixed-fleet"
+  },
+  "doi": "10.17632/np452gmj7f.2",
+  "published_instances": null,
+  "key_parameters": [
+    "Schneider-derived EVRPTW base data",
+    "LEZ centre and radius",
+    "vehicle fleet types",
+    "Milan Area C real-road distances"
+  ],
+  "compatibility": {
+    "mixed_fleet_LEZ": "candidate_direct (schema validation pending)",
+    "base_EVPRTW": "conditional_fit"
+  },
+  "licence": {
+    "text": "CC BY 4.0",
+    "gate": "verified",
+    "redistribute": true,
+    "evidence_url": "https://data.mendeley.com/datasets/np452gmj7f/2"
+  },
+  "citations": [
+    {
+      "id": "P01",
+      "doi": "10.1287/trsc.2013.0490",
+      "title": "The Electric Vehicle-Routing Problem with Time Windows and Recharging Stations",
+      "authors": "Michael Schneider, Andreas Stenger, Dominik Goeke",
+      "year": 2014,
+      "venue": "Transportation Science, 48(4), 500–520",
+      "url": "https://doi.org/10.1287/trsc.2013.0490"
+    },
+    {
+      "id": "P13",
+      "doi": null,
+      "title": "The Mixed-Fleet Vehicle Routing Problem with Low Emission Zones",
+      "authors": "Maurizio Bruglieri, Bülent Çatay, Merve Keskin, Simona Mancini, Ornella Pisacane",
+      "year": 2025,
+      "venue": "Transportation Research Part E: Logistics and Transportation Review (dataset record: to appear)",
+      "url": "https://data.mendeley.com/datasets/np452gmj7f/2"
+    }
+  ],
+  "parser": null,
+  "local": {
+    "status": "catalogued_not_yet_ingested",
+    "instances": 0,
+    "folder": "data/raw/low-emission-zones-mixed-fleet"
+  },
+  "notes": "This is a derived dataset: cite both the dataset DOI and its paper, and explicitly acknowledge Schneider et al. as the parent benchmark."
+}

@@ -1,0 +1,563 @@
+{
+  "lock_version": 1,
+  "evrp_bench_version": "0.5.0",
+  "datasets": {
+    "EVRP-001": {
+      "doi": null,
+      "source_url": "https://github.com/Mavrovouniotis/e-cvrp_benchmark_instances",
+      "licence": "upstream repository terms must be checked before redistribution"
+    },
+    "EVRP-002": {
+      "doi": "10.17632/h3mrm5dhxw.1",
+      "source_url": "https://data.mendeley.com/datasets/h3mrm5dhxw/1",
+      "licence": "CC BY-NC 3.0"
+    }
+  },
+  "instances": {
+    "EVRP-001/E-n101-k8": {
+      "sha256": "6c1627cba4fbc0de38d1358684c5b25642a584eb26d7df289f340a5747f5a79e",
+      "path": "data/raw/mavrovouniotis-upload/E-n101-k8.evrp",
+      "format": "mavrovouniotis_evrp"
+    },
+    "EVRP-001/E-n22-k4": {
+      "sha256": "9b3b86f34e0e32acad213305639bd66da09d478234fb70f491eec1cc834760ef",
+      "path": "data/raw/mavrovouniotis-upload/E-n22-k4.evrp",
+      "format": "mavrovouniotis_evrp"
+    },
+    "EVRP-001/E-n23-k3": {
+      "sha256": "5dc0c45212f87ba8022f11dae7446f25a2d3f42eccee4bf836e7118f723879ea",
+      "path": "data/raw/mavrovouniotis-upload/E-n23-k3.evrp",
+      "format": "mavrovouniotis_evrp"
+    },
+    "EVRP-001/E-n30-k3": {
+      "sha256": "b41950461c8bbf3891b06710f075a0819e6efe01b4cd028ec9c81b45c7d4609c",
+      "path": "data/raw/mavrovouniotis-upload/E-n30-k3.evrp",
+      "format": "mavrovouniotis_evrp"
+    },
+    "EVRP-001/E-n33-k4": {
+      "sha256": "cb3700f9e26fe8a3664430a295eb67e7dff384bb288e756a2ff58167862b05c5",
+      "path": "data/raw/mavrovouniotis-upload/E-n33-k4.evrp",
+      "format": "mavrovouniotis_evrp"
+    },
+    "EVRP-001/E-n51-k5": {
+      "sha256": "acf6a6172ee458379e49d2ae606e1c956cd610df32eac96e7b2a88193919eaba",
+      "path": "data/raw/mavrovouniotis-upload/E-n51-k5.evrp",
+      "format": "mavrovouniotis_evrp"
+    },
+    "EVRP-001/E-n76-k7": {
+      "sha256": "b6f87dc8a5668c92bb21dcb2f9924239e0dea7ba4aabd55a8f04b4244813ada6",
+      "path": "data/raw/mavrovouniotis-upload/E-n76-k7.evrp",
+      "format": "mavrovouniotis_evrp"
+    },
+    "EVRP-001/X-n1001-k43": {
+      "sha256": "d7e5c106979d7ffdac481acfdc5f92bd8ed141e1325f863e5a947665d891dff7",
+      "path": "data/raw/mavrovouniotis-upload/X-n1001-k43.evrp",
+      "format": "mavrovouniotis_evrp"
+    },
+    "EVRP-001/X-n143-k7": {
+      "sha256": "8465ca7614f5a88d7d00b59216d548bd03a0542598d3abed9cae6e55f9163a59",
+      "path": "data/raw/mavrovouniotis-upload/X-n143-k7.evrp",
+      "format": "mavrovouniotis_evrp"
+    },
+    "EVRP-001/X-n214-k11": {
+      "sha256": "14e9ebb177582c9f5da58b5cf6f69d4db1b691f79a0456485baa917a332835a4",
+      "path": "data/raw/mavrovouniotis-upload/X-n214-k11.evrp",
+      "format": "mavrovouniotis_evrp"
+    },
+    "EVRP-001/X-n351-k40": {
+      "sha256": "45e2778befe878ca3780b5dd07c4d902da6e452b5b459fc647c8c96881a99fdd",
+      "path": "data/raw/mavrovouniotis-upload/X-n351-k40.evrp",
+      "format": "mavrovouniotis_evrp"
+    },
+    "EVRP-001/X-n459-k26": {
+      "sha256": "bcdfdacd993f7b2a0f60b90f7386ab45f124f14ca0d87194b513333db0ae9649",
+      "path": "data/raw/mavrovouniotis-upload/X-n459-k26.evrp",
+      "format": "mavrovouniotis_evrp"
+    },
+    "EVRP-001/X-n573-k30": {
+      "sha256": "7907af60b3a343defaeff59292ba3937812658c5d5177b519c8bc92c1ca3e7a6",
+      "path": "data/raw/mavrovouniotis-upload/X-n573-k30.evrp",
+      "format": "mavrovouniotis_evrp"
+    },
+    "EVRP-001/X-n685-k75": {
+      "sha256": "32d50f0a7d2a21c057aaad003c8a7663aaff313fa3f3525c6a42762dac8f98ef",
+      "path": "data/raw/mavrovouniotis-upload/X-n685-k75.evrp",
+      "format": "mavrovouniotis_evrp"
+    },
+    "EVRP-001/X-n749-k98": {
+      "sha256": "7f257410af57ad35edf6af638d05dcaba9e8b9260f46e55db131883ee2c295a2",
+      "path": "data/raw/mavrovouniotis-upload/X-n749-k98.evrp",
+      "format": "mavrovouniotis_evrp"
+    },
+    "EVRP-001/X-n819-k171": {
+      "sha256": "40f69ce9936cc392ddaa83e81988c3b4eb2d395b7b231b06ff4585744493a2e5",
+      "path": "data/raw/mavrovouniotis-upload/X-n819-k171.evrp",
+      "format": "mavrovouniotis_evrp"
+    },
+    "EVRP-001/X-n916-k207": {
+      "sha256": "4052d5e900e842adf76f73e5d8874249586815870e283b2cb88b26fe513585b8",
+      "path": "data/raw/mavrovouniotis-upload/X-n916-k207.evrp",
+      "format": "mavrovouniotis_evrp"
+    },
+    "EVRP-002/c101C10": {
+      "sha256": "60e23ba6c91494c61c55966bfb4222c86e3922a72a90526f7c47ac06aa5df125",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/c101C10.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/c101C5": {
+      "sha256": "8612d6d9aad051776097a5e50c7408f39352b8107b0639d58e5eda713f9ff876",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/c101C5.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/c101_21": {
+      "sha256": "c5cda6ca63a7d518902cf4b02d98b4aa0f373aaa0658d5c666d1c46d38871cb9",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/c101_21.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/c102_21": {
+      "sha256": "c63f00c8fe479e2c94dc1bb0675dd3bde20a992668b4b9302dc8f0023eb57c7a",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/c102_21.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/c103C15": {
+      "sha256": "91c41561f2f515139f4426bb9a1fdeec3ed8662a72770dee28b201cb0d207930",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/c103C15.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/c103C5": {
+      "sha256": "f4a4d0b87c91277ca01c5699edbd4a64525c5dc3fdc87233c05e49a11acbf71e",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/c103C5.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/c103_21": {
+      "sha256": "081891d829a6813a37f34f7e5752a4b839f4119032ec81867292863e5958d21b",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/c103_21.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/c104C10": {
+      "sha256": "f7816af706c1cf32dacaee45c710ff93ce53c9b56d17df657044e61e63d2c04b",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/c104C10.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/c104_21": {
+      "sha256": "a4adf275d08b1c5bbe576a89fafc95f15442586c9da3c6583e68c37c233fe180",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/c104_21.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/c105_21": {
+      "sha256": "b03893662d13256c6afe1e4789654b2485cd0d9cdfb3d15fb3fc3f6beac3e6ae",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/c105_21.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/c106C15": {
+      "sha256": "eba58a458a9fd13ae8fd404df8db1d04e49271326316256ee060468048881a86",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/c106C15.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/c106_21": {
+      "sha256": "a5d4900c49c4260b61cef00bba87f757da7001cc27f7dd978b2f924c5a013128",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/c106_21.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/c107_21": {
+      "sha256": "50833205867a7b419f5b371783adeff20da79dc1cca18c8c120576ba08660cf5",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/c107_21.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/c108_21": {
+      "sha256": "00189c44d787f8b25948d49c96c05a9947f4bbec6ce34744abcc276fa326f000",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/c108_21.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/c109_21": {
+      "sha256": "c139ad52f11e291a5e17b4aa03bc1f1d6ca704b7b2c1a1cec53489d1e749664f",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/c109_21.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/c201_21": {
+      "sha256": "cc755a6ec3edab8c320bf901f0c3bd34cea80123cf831b0059ea01c13c96bf1d",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/c201_21.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/c202C10": {
+      "sha256": "ab77fae34b7a22be2677cace3f88ada6bf9313dec1f7d0567ff75a0e79d0b6eb",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/c202C10.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/c202C15": {
+      "sha256": "d22e0e16ba4088910c4672ac57468ee2306206782f73017f1f4441c2d112f867",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/c202C15.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/c202_21": {
+      "sha256": "b841c9a2856d2cd113458395c07615360a2025bdefb319a3d14c6b36efcdbdfb",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/c202_21.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/c203_21": {
+      "sha256": "6dd3ef19a40edf5694cdf606a1e60e8aecb3f2b5aa11094659d3af226bf7a24e",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/c203_21.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/c204_21": {
+      "sha256": "854999d8b750973b84158c69d39541982d1bb2d3b8c4b81992eba26adabade43",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/c204_21.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/c205C10": {
+      "sha256": "0ab67ada8dda530bd3a1421ffaedf7c2479531ced1b6119b204939877ee51996",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/c205C10.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/c205_21": {
+      "sha256": "40a9f86acaa6ad7887ee31d14056e1b7077c0a813c232634fc4cb5bb27cb98ea",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/c205_21.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/c206C5": {
+      "sha256": "f603d3336d82cbb675e0767ed344b1ad5dd2b05ed04a5a8944daf59733a90c18",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/c206C5.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/c206_21": {
+      "sha256": "ac0871bbee80d3df5e9c8fa8634b0cd26ed0af7f4fb52e090f548d313a0f7744",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/c206_21.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/c207_21": {
+      "sha256": "5497fec1e51e3068076fc7b5049e7261e4d05edbf023efad771bc64e3e6651d4",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/c207_21.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/c208C15": {
+      "sha256": "5f861e3bbd8ef1de04bfd64979178e2e44d5788d84dc3f171ac89bfeb119dd92",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/c208C15.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/c208C5": {
+      "sha256": "6d33830e9090f19bc1dc0489bde6f488368ef8e9e872bf4778ddc1b3d2dc30e7",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/c208C5.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/c208_21": {
+      "sha256": "6238a471231c4a029781b0059d2394708f055df07192948a8e1e1f462a7ccbea",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/c208_21.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/r101_21": {
+      "sha256": "0e5a3dffffbd3c516b528ef32ba1a488b817d2f151fc3e8c81023814de1c103a",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/r101_21.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/r102C10": {
+      "sha256": "065fb8f95dba9ff04c1f6be42063ca41140d383cdfa852fdcd6e3a3e3cfbac04",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/r102C10.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/r102C15": {
+      "sha256": "df97c690ca8686c955a9a011e305daf54e016847ae6ea9e0dfc26a85b5b004bc",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/r102C15.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/r102_21": {
+      "sha256": "dde63ad2ae1adcd741a3ebb5cec5b9d266ed4ec8893c3ec08a84bb2bb85afdfd",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/r102_21.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/r103C10": {
+      "sha256": "00debfb0e1fa34796b1644a045a064f52cb1f35052df9faa485db4b4f5ff512e",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/r103C10.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/r103_21": {
+      "sha256": "818ec604cf330f06b383aa0913fef1d0d0e21e8d16acd2a39a11602b076add0b",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/r103_21.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/r104C5": {
+      "sha256": "e4e665255b473a872d956cd6d4fb222766298d4c4a5bb4710c92a7f8bf70aa3b",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/r104C5.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/r104_21": {
+      "sha256": "1489accc1e713d3677c859d4c2c0280feafb50fd687bc72575f8c8ab7e116d72",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/r104_21.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/r105C15": {
+      "sha256": "937f3e630e6afef1a148dc223dd1d6ad2d11cfff557803e68a50e981e3ceaa44",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/r105C15.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/r105C5": {
+      "sha256": "eb27ec04e799ee6d39dee3d66f15128e197811afa8c664295acbdf6444176434",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/r105C5.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/r105_21": {
+      "sha256": "e1af01644f1c12eb806238f6ecb363132ca46db2179c544eb61342b3c4b41665",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/r105_21.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/r106_21": {
+      "sha256": "c4429fe6cc8b839d155ab8d18e6e2aa1ebc4dc45e303a64bd0047e450ebb6050",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/r106_21.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/r107_21": {
+      "sha256": "5d697635eeb16c0747a102d8e507d247180ad407691ff1cdf28c10ed435ca5cd",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/r107_21.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/r108_21": {
+      "sha256": "bd32fae5a732f3a3125cd853acedb2e38c8ec79d2e55802640146749ea75d8c2",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/r108_21.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/r109_21": {
+      "sha256": "3b5daa4b35e310f961f84ecb074db0205997245a4879920308aee3e8446f3478",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/r109_21.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/r110_21": {
+      "sha256": "954faebe5d6e217277a6fdd482e8dc3469426cd7ee5f81d90033f41e2e19afd5",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/r110_21.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/r111_21": {
+      "sha256": "19de756dae96333fb5c0533b056585371305c79aa2a65908cb9b3a0db9e97b21",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/r111_21.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/r112_21": {
+      "sha256": "004d91650145be584ea6392f9bac9bef40e22a63e0f25f4e87e04fdbd2278b0c",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/r112_21.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/r201C10": {
+      "sha256": "3f122537ee0d2afc42ddbe269b59775482e098593a9f1316d4db5a01de33b97e",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/r201C10.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/r201_21": {
+      "sha256": "777cdc28fef020cd4df5ada1700f1a95d97eee53d26f5b26958b67cfd8cc51f2",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/r201_21.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/r202C15": {
+      "sha256": "be73c8d414a45a9572fca3439978397e807d95835b2b84deea5b03df743726b9",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/r202C15.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/r202C5": {
+      "sha256": "685b0f43f701b384d324203756babd9aaebb0c43f832322b1d97c4397830a4e3",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/r202C5.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/r202_21": {
+      "sha256": "d00cf7641d0077492d698a553888f9eb761c39ce58e6cdbe52f3065ea2664913",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/r202_21.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/r203C10": {
+      "sha256": "734b0dd2072b7410df247e0484dea44bedabe9110a2e02da228d5c81a702c9e1",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/r203C10.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/r203C5": {
+      "sha256": "83a22d8153cf3c6994dc4fcfb1af56bdac0f3bc544faf111d2f49ff452ba9116",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/r203C5.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/r203_21": {
+      "sha256": "0f5bacb4f87f16261b4c8737e252e29dbb4793043442a2c986c2230801e4b880",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/r203_21.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/r204_21": {
+      "sha256": "ab20466fef3c9ed4f7c9e4896fb2ec182b2dc0426a3f49e7dce5ff6716ebad07",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/r204_21.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/r205_21": {
+      "sha256": "2769db71fea903b3fa3e4dbb13f24f1e42c4ccd207bd72fb8f7d5e87c70ad296",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/r205_21.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/r206_21": {
+      "sha256": "0f91dfe490289e1024c58a484c644645312279512619cf68832fa335c98ab5ce",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/r206_21.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/r207_21": {
+      "sha256": "c8a1d5e6977912971c72ea7371a98c9db52a60456275bedbc315a6cf8660fec7",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/r207_21.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/r208_21": {
+      "sha256": "059d15a56869460ab3b9f10314d49bd9e67897226500af852094ef785aa0b81b",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/r208_21.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/r209C15": {
+      "sha256": "66c6fd1a879d84194fbc4d70677a4530c0a26a09904935dbf028e4688d1425da",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/r209C15.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/r209_21": {
+      "sha256": "d680f3d329fc57ace65528c0d63b03e2acbbd8eccc698bebb89efbd5da55beb6",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/r209_21.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/r210_21": {
+      "sha256": "0c17062cb1c84513442ae7e3e36f0e462414ef2942c285d4c508b831a1bfe352",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/r210_21.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/r211_21": {
+      "sha256": "79349433753cf23f69aef92bb7e6c6847b15e700badf73129a68b6d1e4915201",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/r211_21.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/rc101_21": {
+      "sha256": "272a3e58d53d4ba9516f01506164cf8a9b98bfeeb8dbd1fd62f6557e4c98e3a1",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/rc101_21.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/rc102C10": {
+      "sha256": "b85edffa9a896007203a8f6688731b66fcaeedada2b6deae0a3e3ca4a1a0d1a6",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/rc102C10.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/rc102_21": {
+      "sha256": "bc76c179fa7448eea5e7d4e8c2b39517a74d68d97f9b428ed0698aef974a71c5",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/rc102_21.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/rc103C15": {
+      "sha256": "51cbd950e7a76acae3add1f93d4c5f3b906f1e0ca5b47f46b068ff4f52e43c4a",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/rc103C15.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/rc103_21": {
+      "sha256": "37210a2a97e506806853ba15a82148c51b597f73a15dced2eb7abf7443d28be2",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/rc103_21.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/rc104_21": {
+      "sha256": "09b795b522387813ece99cd898ac3b43749173a1ff8c78c3cb6915fc17be19e3",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/rc104_21.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/rc105C5": {
+      "sha256": "2ccfba6c447fa43a994934690acb67c7355ca04d232394907ed6938bc362c643",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/rc105C5.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/rc105_21": {
+      "sha256": "134f0830c819643a01a986e2f08fac34137009f7ce97b8b7835ce0a526e7684d",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/rc105_21.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/rc106_21": {
+      "sha256": "2f695d8c85a5c7b61447436690564c4aa4bf1748e93fc199d12628b109e58410",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/rc106_21.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/rc107_21": {
+      "sha256": "742bf2041a792f18790cb166be889716210d070bcbc19bebfd4bd111f1fb7392",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/rc107_21.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/rc108C10": {
+      "sha256": "e9a02b9a4ec5bc1b4e24b1c82b44ffd823d78371c6660be63be9f7a8abb2e7e1",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/rc108C10.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/rc108C15": {
+      "sha256": "3fdb655b93ee68e1d7d598981b9602618d7ea9cfa6715e304fe6187c72a5bcff",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/rc108C15.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/rc108C5": {
+      "sha256": "064102eec28c88a2587321edd424ebeae8d73dea43f4f371492594fd96fc4e46",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/rc108C5.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/rc108_21": {
+      "sha256": "e0bbd077f766d20a9e4c89f20604194bd7854b957653654cc6daa8fc729da355",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/rc108_21.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/rc201C10": {
+      "sha256": "3424eb13cf3c31c5566a358d5bbf45fd689cbc3077dec252f4e3cca940019360",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/rc201C10.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/rc201_21": {
+      "sha256": "05de9a222789707ffcce07b31776e71b0ca87b7f72f5c0d115af11e39f2a2841",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/rc201_21.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/rc202C15": {
+      "sha256": "ffd1c0d9d28012b61b873944598580df6b2395a9dc8d8f91707027a1aa07212f",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/rc202C15.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/rc202_21": {
+      "sha256": "94205aad7900adeb324a1094a6acf1d36f1b4a6302e9db4c321a16dfbd7642c2",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/rc202_21.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/rc203_21": {
+      "sha256": "91119fe630bd3d0e91665ca7b935a738d46c66181df4b93f28ecef21d6818991",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/rc203_21.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/rc204C15": {
+      "sha256": "a023b9f7965ee6cfbda5238e2dc4ab44d0691fa5cf61d0e93e5e932722800856",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/rc204C15.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/rc204C5": {
+      "sha256": "4e97d097aa08fc058e89f1f44a8f17e856033ef52a33adb4b356c1175e05f32d",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/rc204C5.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/rc204_21": {
+      "sha256": "947224b4eaa54dab358f0ad7e598ad6b570889aff3c560ec829cff57800b7625",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/rc204_21.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/rc205C10": {
+      "sha256": "cce296f725423598725a375a49cb2e9bb41b61195c197cf808fa8ab7b975d7a7",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/rc205C10.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/rc205_21": {
+      "sha256": "dcba9a6f5ae00ff930622863083d39448d092ec31cc7d17583f352297ee31891",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/rc205_21.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/rc206_21": {
+      "sha256": "338433e91eeffd3d48bf68b3954124ea8f18ba9a94ac084ae6bb7717a0a83314",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/rc206_21.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/rc207_21": {
+      "sha256": "27a81f7aaf06c0e8c5dcd6d42aea1050645fb3547f46baba0b4c9f6e4e4b1d72",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/rc207_21.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/rc208C5": {
+      "sha256": "39569a9955b704b3217d3cd99ce5259aa631b2a0fe3333077aba125e4506493f",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/rc208C5.txt",
+      "format": "schneider_evrptw_tabular"
+    },
+    "EVRP-002/rc208_21": {
+      "sha256": "848ac4428c45536e665596eb3031d4cf06747a109edbb2a5ab6498422157954d",
+      "path": "data/raw/mendeley-evrptw/evrptw_instances/rc208_21.txt",
+      "format": "schneider_evrptw_tabular"
+    }
+  }
+}

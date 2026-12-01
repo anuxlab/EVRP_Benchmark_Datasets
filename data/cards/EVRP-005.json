@@ -1,0 +1,64 @@
+{
+  "card_version": 1,
+  "id": "EVRP-005",
+  "name": "Goeke-Schneider mixed-fleet EVRPTW-MF",
+  "problem_families": [
+    "EVRPTW-MF",
+    "mixed electric/ICE fleet"
+  ],
+  "source": {
+    "adapter": "mendeley",
+    "source_id": "bd7rm5fw6k",
+    "version": "1",
+    "url": "https://data.mendeley.com/datasets/bd7rm5fw6k/1",
+    "destination": "data/raw/goeke-schneider-mixed-fleet"
+  },
+  "doi": "10.17632/bd7rm5fw6k.1",
+  "published_instances": null,
+  "key_parameters": [
+    "EV and conventional vehicle fleet types",
+    "time windows",
+    "speed",
+    "road gradient",
+    "cargo-load distribution",
+    "energy consumption"
+  ],
+  "compatibility": {
+    "EVRPTW-MF": "direct_fit",
+    "homogeneous_EV": "conditional_fit (restrict fleet to EVs)",
+    "ICE-EVRP": "direct_fit"
+  },
+  "licence": {
+    "text": "CC BY 4.0",
+    "gate": "verified",
+    "redistribute": true,
+    "evidence_url": "https://data.mendeley.com/datasets/bd7rm5fw6k/1"
+  },
+  "citations": [
+    {
+      "id": "P05",
+      "doi": "10.1016/j.ejor.2015.01.049",
+      "title": "Routing a mixed fleet of electric and conventional vehicles",
+      "authors": "Dominik Goeke, Michael Schneider",
+      "year": 2015,
+      "venue": "European Journal of Operational Research, 245(1), 81–99",
+      "url": "https://doi.org/10.1016/j.ejor.2015.01.049"
+    },
+    {
+      "id": "P12",
+      "doi": "10.17632/bd7rm5fw6k.1",
+      "title": "EVRPTW-MF",
+      "authors": "Dominik Goeke, Michael Schneider",
+      "year": 2022,
+      "venue": "Mendeley Data, Version 1",
+      "url": "https://doi.org/10.17632/bd7rm5fw6k.1"
+    }
+  ],
+  "parser": null,
+  "local": {
+    "status": "catalogued_not_yet_ingested",
+    "instances": 0,
+    "folder": "data/raw/goeke-schneider-mixed-fleet"
+  },
+  "notes": "Mendeley record does not state a total instance count in the surfaced metadata; do not invent one."
+}

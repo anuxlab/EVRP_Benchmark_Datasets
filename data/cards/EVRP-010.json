@@ -1,0 +1,47 @@
+{
+  "card_version": 1,
+  "id": "EVRP-010",
+  "name": "Charging-station energy differences",
+  "problem_families": [
+    "EVRP heterogeneous station energy"
+  ],
+  "source": {
+    "adapter": "mendeley",
+    "source_id": "4ktbt29z5x",
+    "version": "1",
+    "url": "https://data.mendeley.com/datasets/4ktbt29z5x/1",
+    "destination": "data/raw/charging-station-energy-differences"
+  },
+  "doi": "10.17632/4ktbt29z5x.1",
+  "published_instances": null,
+  "key_parameters": [
+    "station-specific energy differences/attributes (exact fields in README)"
+  ],
+  "compatibility": {
+    "EVRP-station-energy": "candidate_direct (schema validation pending)"
+  },
+  "licence": {
+    "text": "CC BY 4.0",
+    "gate": "verified",
+    "redistribute": true,
+    "evidence_url": "https://data.mendeley.com/datasets/4ktbt29z5x/1"
+  },
+  "citations": [
+    {
+      "id": "P11",
+      "doi": "10.17632/4ktbt29z5x.1",
+      "title": "Data for: Electric vehicle routing problem considering energy differences of charging stations",
+      "authors": "Lijun Fan",
+      "year": 2023,
+      "venue": "Mendeley Data, Version 1",
+      "url": "https://doi.org/10.17632/4ktbt29z5x.1"
+    }
+  ],
+  "parser": null,
+  "local": {
+    "status": "catalogued_not_yet_ingested",
+    "instances": 0,
+    "folder": "data/raw/charging-station-energy-differences"
+  },
+  "notes": "Mendeley record describes three distinct data sets/configurations, not necessarily three individual problem instances. Inspect readme.txt before formal parameter mapping."
+}

@@ -158,6 +158,9 @@ jobs:
           if [[ "$INPUT_FAIL_ON_EMPTY" == "true" || "$INPUT_VALIDATION_LEVEL" == "strict" ]]; then
             args+=(--fail-on-empty)
           fi
+          if [[ "$INPUT_VALIDATION_LEVEL" == "strict" ]]; then
+            args+=(--semantic)
+          fi
           if [[ "$INPUT_VALIDATION_LEVEL" == "quick" && "$INPUT_INSTANCE_MODE" == "all" ]]; then
             args+=(--instance-mode representative)
           fi

@@ -1,0 +1,62 @@
+{
+  "card_version": 1,
+  "id": "EVRP-001",
+  "name": "Mavrovouniotis E-CVRP benchmark (current upstream listing)",
+  "problem_families": [
+    "E-CVRP",
+    "load-dependent energy E-CVRP"
+  ],
+  "source": {
+    "adapter": null,
+    "source_id": null,
+    "version": "GitHub master snapshot; pin commit before experiments",
+    "url": "https://github.com/Mavrovouniotis/e-cvrp_benchmark_instances",
+    "destination": "data/raw/mavrovouniotis-upload"
+  },
+  "doi": null,
+  "published_instances": 24,
+  "key_parameters": [
+    "coordinates",
+    "depot",
+    "customer demands",
+    "vehicle count",
+    "payload capacity",
+    "battery capacity",
+    "energy consumption",
+    "charging-station nodes",
+    "distance metric",
+    "published objective reference"
+  ],
+  "compatibility": {
+    "E-CVRP": "direct_fit",
+    "EVRP": "direct_fit",
+    "EVRPTW": "unsupported",
+    "dynamic_price": "unsupported",
+    "nonlinear_charging": "unsupported",
+    "heterogeneous_fleet": "unsupported"
+  },
+  "licence": {
+    "text": "upstream repository terms must be checked before redistribution",
+    "gate": "local_snapshot",
+    "redistribute": null,
+    "evidence_url": null
+  },
+  "citations": [
+    {
+      "id": "P02",
+      "doi": "10.1109/CEC48606.2020.9185753",
+      "title": "A Benchmark Test Suite for the Electric Capacitated Vehicle Routing Problem",
+      "authors": "Michalis Mavrovouniotis, Charalambos Menelaou, Stelios Timotheou, Georgios Ellinas, Christos Panayiotou, Marios Polycarpou",
+      "year": 2020,
+      "venue": "2020 IEEE Congress on Evolutionary Computation, 1–8",
+      "url": "https://doi.org/10.1109/CEC48606.2020.9185753"
+    }
+  ],
+  "parser": "mavrovouniotis_evrp",
+  "local": {
+    "status": "locally_ingested_and_parser_validated",
+    "instances": 17,
+    "folder": "data/raw/mavrovouniotis-upload"
+  },
+  "notes": "The uploaded 17-file ZIP is a separate historical/local snapshot; do not label it as the current 24-instance upstream listing. Current upstream file list has 24 .evrp instances."
+}

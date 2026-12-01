@@ -1,0 +1,225 @@
+"""``evrp`` command line: discover, inspect, validate, lock, cite and export instances.
+
+    evrp list --dataset EVRP-002 --customers 10:100 --time-windows
+    evrp show EVRP-002/c101C10 --semantic
+    evrp validate --semantic
+    evrp lock -o evrp.lock.json  &&  evrp verify evrp.lock.json
+    evrp cite EVRP-002/c101C10
+    evrp export EVRP-001/E-n22-k4 --format vrplib -o E-n22-k4.vrp
+    evrp pull EVRP-004
+    evrp cards --check
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+from .loader import list_instances, load, iter_instances, InstanceNotFound
+from .semantic import check_instance
+from .lock import make_lock, verify_lock, write_lock
+from .cards import load_cards, check_cards, write_cards
+from .export import to_json, to_cvrp_vrplib, bibtex_for
+from .paths import repo_root
+
+
+def _range(s):
+    if s is None:
+        return None
+    lo, _, hi = s.partition(":")
+    if not _:
+        lo = hi = lo
+    return (int(lo) if lo else None, int(hi) if hi else None)
+
+
+def _tw(args):
+    if args.time_windows:
+        return True
+    if args.no_time_windows:
+        return False
+    return None
+
+
+def cmd_list(a):
+    infos = list_instances(dataset=a.dataset.split(",") if a.dataset else None, customers=_range(a.customers),
+                           stations=_range(a.stations), time_windows=_tw(a), name=a.name,
+                           max_instances=a.max, root=a.root)
+    if a.json:
+        print(json.dumps([i.__dict__ for i in infos], indent=2))
+        return 0
+    print(f"{'id':36} {'cust':>5} {'stn':>4} {'TW':>3} {'Q':>8} {'C':>8}")
+    for i in infos:
+        print(f"{i.id:36} {i.customers:>5} {i.stations:>4} {'y' if i.has_time_windows else '-':>3} "
+              f"{i.battery_capacity!s:>8} {i.load_capacity!s:>8}")
+    print(f"\n{len(infos)} instance(s)")
+    return 0
+
+
+def cmd_show(a):
+    inst = load(a.instance, root=a.root)
+    v = inst.vehicle
+    print(f"{inst.id}  [{inst.source_format}]\n  file: {inst.path}\n  sha256: {inst.sha256}")
+    print(f"  customers={inst.n_customers} stations={inst.n_stations} time_windows={inst.has_time_windows}")
+    print(f"  battery Q={v.battery_capacity} load C={v.load_capacity} rate={v.consumption_rate} "
+          f"g={v.inverse_refueling_rate} speed={v.speed} fleet={v.fleet_size}")
+    if inst.provenance.get("dataset_doi"):
+        print(f"  dataset DOI: {inst.provenance['dataset_doi']}  citations: {inst.provenance.get('citation_ids')}")
+    if a.semantic:
+        r = check_instance(inst)
+        print(f"  semantic: {r['status']} ({r['errors']} errors, {r['warnings']} warnings)")
+        for i in r["issues"]:
+            print(f"    [{i['level']}] {i['code']}: {i['message']}")
+    return 0
+
+
+def cmd_validate(a):
+    from .runner import inspect_file
+    root = repo_root(a.root)
+    failed = warned = n = 0
+    report = []
+    for info in list_instances(dataset=a.dataset.split(",") if a.dataset else None, root=root):
+        n += 1
+        inst = load(info.id, root=root)
+        row = {"id": info.id, "structural": "passed"}
+        if a.semantic:
+            r = check_instance(inst)
+            row["semantic"] = r["status"]
+            row["issues"] = r["issues"]
+            failed += r["status"] == "failed"
+            warned += r["warnings"] > 0
+        report.append(row)
+    if a.json:
+        print(json.dumps({"instances": n, "failed": failed, "with_warnings": warned, "report": report}, indent=2))
+    else:
+        level = "structural + semantic" if a.semantic else "structural"
+        print(f"validated {n} instance(s) [{level}]: {n - failed} passed, {failed} failed, {warned} with warnings")
+        for r in report:
+            for i in r.get("issues", []):
+                print(f"  {r['id']}: [{i['level']}] {i['code']}: {i['message']}")
+    return 1 if failed or (a.fail_on_warning and warned) else 0
+
+
+def cmd_lock(a):
+    if a.output:
+        lock = write_lock(a.output, a.root, a.dataset.split(",") if a.dataset else None)
+        print(f"wrote {a.output}: {len(lock['instances'])} instances")
+    else:
+        print(json.dumps(make_lock(a.root, a.dataset.split(",") if a.dataset else None), indent=2))
+    return 0
+
+
+def cmd_verify(a):
+    lock = json.loads(Path(a.lockfile).read_text())
+    problems = verify_lock(lock, a.root)
+    if problems:
+        print("\n".join(problems))
+        return 1
+    print(f"lock verified: {len(lock['instances'])} instances match")
+    return 0
+
+
+def cmd_cite(a):
+    print(bibtex_for(a.target, a.root))
+    return 0
+
+
+def cmd_export(a):
+    inst = load(a.instance, root=a.root)
+    text = to_json(inst) if a.format == "json" else to_cvrp_vrplib(inst)
+    if a.output:
+        Path(a.output).write_text(text)
+        print(f"wrote {a.output}")
+    else:
+        print(text)
+    return 0
+
+
+def cmd_pull(a):
+    """Plan an acquisition: report local state, licence gate and the exact workflow to dispatch."""
+    cards = load_cards(a.root)
+    card = cards.get(a.dataset)
+    if not card:
+        print(f"unknown dataset {a.dataset}")
+        return 2
+    lic, src, loc = card["licence"], card["source"], card["local"]
+    local_n = len(list_instances(dataset=a.dataset, root=a.root)) if card.get("parser") else 0
+    print(f"{card['id']} - {card['name']}\n  local instances (parser-supported): {local_n}")
+    print(f"  source: {src.get('url')}  adapter: {src.get('adapter')}\n  licence: {lic.get('text')} (gate: {lic.get('gate')})")
+    if local_n:
+        print("  already local - nothing to pull; use `evrp verify` to check integrity.")
+        return 0
+    if lic.get("gate") == "manual_review" and not a.allow_manual_review:
+        print("  REFUSED: licence gate is manual_review. Review the licence evidence "
+              f"({lic.get('evidence_url')}) and re-run with --allow-manual-review to plan a staging-only run.")
+        return 3
+    print("  next step (runs in an ephemeral staging area, never committed directly):")
+    print(f"    gh workflow run dataset-acquisition.yml -f dataset={card['id']}")
+    print(f"    # or locally: python scripts/acquire_dataset.py --dataset {card['id']} --staging acquisition-staging")
+    return 0
+
+
+def cmd_datasets(a):
+    cards = load_cards(a.root)
+    print(f"{'id':9} {'licence gate':15} {'local':>6} {'published':>9}  name")
+    for did, c in cards.items():
+        print(f"{did:9} {str(c['licence'].get('gate')):15} {c['local'].get('instances') or 0:>6} "
+              f"{c.get('published_instances') or '-':>9}  {c['name']}")
+    return 0
+
+
+def cmd_cards(a):
+    if a.write:
+        paths = write_cards(a.root)
+        print(f"wrote {len(paths)} cards")
+        return 0
+    errors = check_cards(a.root)
+    print("\n".join(errors) if errors else "cards OK")
+    return 1 if errors else 0
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="evrp", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--root", default=None, help="repository root (default: auto-detect / $EVRP_ROOT)")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+
+    p = sub.add_parser("list", help="list/filter local instances")
+    p.add_argument("--dataset"); p.add_argument("--customers", help="MIN:MAX"); p.add_argument("--stations", help="MIN:MAX")
+    p.add_argument("--time-windows", action="store_true"); p.add_argument("--no-time-windows", action="store_true")
+    p.add_argument("--name", help="glob on file stem, e.g. 'c1*'"); p.add_argument("--max", type=int)
+    p.add_argument("--json", action="store_true"); p.set_defaults(fn=cmd_list)
+
+    p = sub.add_parser("show", help="describe one instance"); p.add_argument("instance")
+    p.add_argument("--semantic", action="store_true"); p.set_defaults(fn=cmd_show)
+
+    p = sub.add_parser("validate", help="structural (+ semantic) validation")
+    p.add_argument("--dataset"); p.add_argument("--semantic", action="store_true")
+    p.add_argument("--fail-on-warning", action="store_true"); p.add_argument("--json", action="store_true")
+    p.set_defaults(fn=cmd_validate)
+
+    p = sub.add_parser("lock", help="write/print a corpus lockfile"); p.add_argument("-o", "--output")
+    p.add_argument("--dataset"); p.set_defaults(fn=cmd_lock)
+    p = sub.add_parser("verify", help="verify a lockfile against local files"); p.add_argument("lockfile")
+    p.set_defaults(fn=cmd_verify)
+
+    p = sub.add_parser("cite", help="BibTeX for a dataset or instance"); p.add_argument("target"); p.set_defaults(fn=cmd_cite)
+    p = sub.add_parser("export", help="export an instance"); p.add_argument("instance")
+    p.add_argument("--format", choices=["json", "vrplib"], default="json"); p.add_argument("-o", "--output")
+    p.set_defaults(fn=cmd_export)
+
+    p = sub.add_parser("pull", help="plan acquisition of a dataset (licence-gated)"); p.add_argument("dataset")
+    p.add_argument("--allow-manual-review", action="store_true"); p.set_defaults(fn=cmd_pull)
+    p = sub.add_parser("datasets", help="list dataset cards"); p.set_defaults(fn=cmd_datasets)
+    p = sub.add_parser("cards", help="check or regenerate dataset cards"); p.add_argument("--write", action="store_true")
+    p.add_argument("--check", action="store_true"); p.set_defaults(fn=cmd_cards)
+
+    args = ap.parse_args(argv)
+    try:
+        return args.fn(args)
+    except InstanceNotFound as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

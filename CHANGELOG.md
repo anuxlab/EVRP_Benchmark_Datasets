@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.5.0 — 2026-12-01
+
+- Added a unified access layer so every local instance can be discovered, loaded, validated, locked, cited and exported through one interface: Python API (`evrp_bench.list_instances / load / iter_instances`) and an `evrp` CLI (`list`, `show`, `datasets`, `validate`, `lock`, `verify`, `cite`, `export`, `pull`, `cards`).
+- Added a canonical, source-preserving instance model (`model.py`): fields a source does not define stay `None`; source-specific fields are kept in `extras`.
+- Added semantic validation (`semantic.py`): demand vs capacity, exact single-customer energy reachability through depot-connected charging nodes, time-window consistency and depot-return lower bounds. These are necessary conditions only, never a feasibility or optimality proof. Wired into the runner as `--semantic` and into the strict level of the custom validation workflow.
+- Added dataset cards (`data/cards/EVRP-*.json`), generated from the registry and `acquisition/sources.json`; `evrp cards --check` fails on drift.
+- Added a deterministic corpus lockfile (`data/evrp.lock.json`) with SHA-256 per instance; `evrp verify` detects missing or modified files.
+- Added exporters: canonical JSON, and a clearly labelled CVRP *relaxation* in VRPLIB format; BibTeX generation for dataset record plus related papers.
+- `evrp pull` plans an acquisition and refuses `manual_review` licence gates unless explicitly overridden; it does not download or commit anything itself.
+- PR validation now also checks cards, semantic validation and the lockfile.
+- Package imports are lazy (PEP 562), avoiding the runpy warning for `python -m evrp_bench.runner`.
+- Tests: 22 new tests (40 total in the supplied snapshot).
+
 ## 0.4.0 — 2026-11-02
 
 - Added a manually triggered, one-dataset-per-run acquisition workflow for EVRP-003 through EVRP-015.

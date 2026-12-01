@@ -1,0 +1,56 @@
+{
+  "card_version": 1,
+  "id": "EVRP-011",
+  "name": "EVRP with backhauls and time windows under uncertainty (EVRPBTW-USUT)",
+  "problem_families": [
+    "EVRPBTW-USUT",
+    "backhauls",
+    "time windows",
+    "uncertain travel/service times"
+  ],
+  "source": {
+    "adapter": "dryad",
+    "source_id": "10.5061/dryad.6hdr7srbv",
+    "version": "2025-07-02",
+    "url": "https://datadryad.org/dataset/doi:10.5061/dryad.6hdr7srbv",
+    "destination": "data/raw/evrp-backhauls-uncertainty"
+  },
+  "doi": "10.5061/dryad.6hdr7srbv",
+  "published_instances": 60,
+  "key_parameters": [
+    "backhaul demand",
+    "time windows",
+    "travel-time uncertainty",
+    "service-time uncertainty",
+    "deterministic and robust solutions",
+    "real case network/time/distance matrices"
+  ],
+  "compatibility": {
+    "EVRPBTW-USUT": "candidate_direct (archive parser pending)",
+    "standard_EVPRTW": "conditional_fit"
+  },
+  "licence": {
+    "text": "Dryad dataset terms to be checked",
+    "gate": "manual_review",
+    "redistribute": false,
+    "evidence_url": "https://datadryad.org/dataset/doi:10.5061/dryad.6hdr7srbv"
+  },
+  "citations": [
+    {
+      "id": "P14",
+      "doi": "10.5061/dryad.6hdr7srbv",
+      "title": "Routing short-haul trucks under the uncertainties of travel time and service time",
+      "authors": "Dongbo Peng, Kanok Boriboonsomsin, Matthew Barth",
+      "year": 2025,
+      "venue": "Dryad dataset and associated EVRPBTW-USUT study",
+      "url": "https://doi.org/10.5061/dryad.6hdr7srbv"
+    }
+  ],
+  "parser": null,
+  "local": {
+    "status": "catalogued_not_yet_ingested",
+    "instances": 0,
+    "folder": "data/raw/evrp-backhauls-uncertainty"
+  },
+  "notes": "The GitHub README describes 60 synthetic instances (25/50/100 customers) plus a 47-customer real case. Counts should be rechecked against archive manifest before validation."
+}

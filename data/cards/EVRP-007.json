@@ -1,0 +1,67 @@
+{
+  "card_version": 1,
+  "id": "EVRP-007",
+  "name": "Akbay et al. expanded two-echelon EVRP dataset",
+  "problem_families": [
+    "2E-EVRP",
+    "2E-EVRPTW",
+    "SPD",
+    "partial delivery"
+  ],
+  "source": {
+    "adapter": "zenodo",
+    "source_id": "14844216",
+    "version": "v2",
+    "url": "https://zenodo.org/records/14844216",
+    "destination": "data/raw/akbay-two-echelon"
+  },
+  "doi": "10.5281/zenodo.14844216",
+  "published_instances": 3000,
+  "key_parameters": [
+    "central depot",
+    "satellite depots",
+    "two vehicle echelons",
+    "customer coordinates and demand",
+    "time windows",
+    "EV battery and load capacities",
+    "SPD and partial delivery flags"
+  ],
+  "compatibility": {
+    "2E-EVRP": "direct_fit",
+    "2E-EVRPTW": "direct_fit",
+    "single_echelon_EVRP": "unsupported without documented projection"
+  },
+  "licence": {
+    "text": "Zenodo record describes software/data release; verify archive-level licence before republishing",
+    "gate": "manual_review",
+    "redistribute": false,
+    "evidence_url": "https://zenodo.org/records/14844216"
+  },
+  "citations": [
+    {
+      "id": "P07",
+      "doi": "10.3390/app12031014",
+      "title": "Variable neighborhood search for the two-echelon electric vehicle routing problem with time windows",
+      "authors": "Mehmet Anıl Akbay, Çağrı B. Kalaycı, Christian Blum, Oya Polat",
+      "year": 2022,
+      "venue": "Applied Sciences, 12(3), 1014",
+      "url": "https://doi.org/10.3390/app12031014"
+    },
+    {
+      "id": "P08",
+      "doi": "10.1016/j.dib.2025.111470",
+      "title": "A dataset for two-echelon electric vehicle routing problems",
+      "authors": "Mehmet Anıl Akbay, Christian Blum",
+      "year": 2025,
+      "venue": "Data in Brief, 60, 111470",
+      "url": "https://doi.org/10.1016/j.dib.2025.111470"
+    }
+  ],
+  "parser": null,
+  "local": {
+    "status": "catalogued_not_yet_ingested",
+    "instances": 0,
+    "folder": "data/raw/akbay-two-echelon"
+  },
+  "notes": "Zenodo v2 states 3,000 instances. It is a distinct two-echelon family, not a single-echelon EVRP corpus."
+}

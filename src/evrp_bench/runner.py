@@ -181,6 +181,7 @@ def main():
     ap.add_argument("--max-instances", type=int, default=0, help="0 means unlimited")
     ap.add_argument("--sample", action="store_true", help="Legacy alias for representative mode")
     ap.add_argument("--fail-on-empty", action="store_true")
+    ap.add_argument("--semantic", action="store_true", help="also run semantic (necessary-condition) checks")
     args=ap.parse_args()
     root=Path(args.data); out=Path(args.out); out.mkdir(parents=True,exist_ok=True)
     mode = "representative" if args.sample else args.instance_mode
@@ -189,6 +190,21 @@ def main():
     registry = load_registry(registry_path) if registry_path.exists() else {"datasets": [], "citation_sources": {}}
     raw_records=[attach_provenance(inspect_file(p), p, root, registry) for p in paths]
     records=[x for x in raw_records if matches_variant(x, args.problem_variant)]
+    if args.semantic:
+        from .loader import _to_instance
+        from .semantic import check_instance
+        from .paths import repo_root
+        rr = repo_root()
+        for x in records:
+            if x["validation"]["status"] != "passed":
+                continue
+            lp = x.get("provenance", {}).get("local_source_path")
+            try:
+                inst = _to_instance(x, (root / lp).resolve(), rr, registry)
+                x["semantic"] = check_instance(inst)
+            except Exception as e:  # reported, never silently skipped
+                x["semantic"] = {"status": "failed", "errors": 1, "warnings": 0,
+                                 "issues": [{"level": "error", "code": "SEMANTIC_EXCEPTION", "message": f"{type(e).__name__}: {e}"}]}
     selected_set=set(selected_datasets)
     available_datasets = local_dataset_ids(root)
     parser_datasets = {
@@ -216,6 +232,11 @@ def main():
         "filtered_out_by_problem_variant":len(raw_records)-len(records),
     }
     for x in records: summary["formats"][x["format"]]=summary["formats"].get(x["format"],0)+1
+    if args.semantic:
+        sem=[x["semantic"] for x in records if "semantic" in x]
+        summary["semantic_checked"]=len(sem)
+        summary["semantic_failed"]=sum(z["status"]=="failed" for z in sem)
+        summary["semantic_warnings"]=sum(z["warnings"] for z in sem)
     (out/"dataset_report.json").write_text(json.dumps({"summary":summary,"instances":records},indent=2))
     fields=["name","format","dataset_id","dataset_doi","citation_ids","citation_dois","customer_count","station_count","depot_count","vehicles","capacity","energy_capacity","battery_capacity_Q","vehicle_capacity_C","validation_status"]
     with (out/"dataset_summary.csv").open("w",newline="") as f:
@@ -224,6 +245,11 @@ def main():
             w.writerow({**x, "dataset_id": x.get("provenance",{}).get("dataset_id"), "dataset_doi": x.get("provenance",{}).get("dataset_doi"), "citation_ids": ";".join(x.get("provenance",{}).get("citation_ids",[])), "citation_dois": ";".join(str(z) for z in x.get("provenance",{}).get("citation_dois",[]) if z), "validation_status":x["validation"]["status"]})
     md=["# Dataset inspection report","",f"- Selected dataset(s): **{', '.join(selected_datasets)}**",f"- Problem variant: **{args.problem_variant}**",f"- Instance mode: **{mode}**",f"- Inspected: **{summary['files_discovered']}**",f"- Passed: **{summary['passed']}**",f"- Failed: **{summary['failed']}**",f"- Selected datasets without local raw files: **{', '.join(missing_datasets) or 'None'}**","", "## Formats"]
     md += [f"- `{k}`: {v}" for k,v in sorted(summary["formats"].items())]
+    if args.semantic:
+        md += ["", "## Semantic checks", "", f"- Checked: **{summary['semantic_checked']}**", f"- Failed: **{summary['semantic_failed']}**", f"- Warnings: **{summary['semantic_warnings']}**", "", "Semantic checks are necessary conditions (reachability, demand vs capacity, time-window consistency); they do not prove feasibility or optimality."]
+        for x in records:
+            for i in x.get("semantic", {}).get("issues", []):
+                md.append(f"- `{x['name']}` [{i['level']}] {i['code']}: {i['message']}")
     md += ["","## Per-instance validation","", "| Instance | Dataset | Dataset DOI | Paper/data DOI(s) | Format | Validation |","|---|---|---|---|---|---|"]
     for x in records:
         md.append(f"| {x['name']} | {x.get('provenance',{}).get('dataset_id','unmapped')} | {x.get('provenance',{}).get('dataset_doi') or '—'} | {', '.join(str(z) for z in x.get('provenance',{}).get('citation_dois',[]) if z) or '—'} | {x['format']} | {x['validation']['status']} |")
@@ -234,5 +260,5 @@ def main():
     (out/"dataset_report.md").write_text("\n".join(md))
     (out/"source_registry_snapshot.json").write_text(json.dumps(registry, indent=2, ensure_ascii=False))
     print(json.dumps(summary,indent=2))
-    if summary["failed"] or (args.fail_on_empty and not records): sys.exit(1)
+    if summary["failed"] or summary.get("semantic_failed") or (args.fail_on_empty and not records): sys.exit(1)
 if __name__=="__main__": main()

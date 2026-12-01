@@ -1,0 +1,55 @@
+{
+  "card_version": 1,
+  "id": "EVRP-003",
+  "name": "Montoya et al. nonlinear charging benchmark",
+  "problem_families": [
+    "E-VRP-NL"
+  ],
+  "source": {
+    "adapter": "vrp_rep",
+    "source_id": "2016-0020",
+    "version": "VRP-REP ID 2016-0020",
+    "url": "https://www.vrp-rep.org/datasets/item/2016-0020.html",
+    "destination": "data/raw/montoya-nonlinear-charging"
+  },
+  "doi": null,
+  "published_instances": 120,
+  "key_parameters": [
+    "customer service times",
+    "charging stations",
+    "battery capacity",
+    "travel times",
+    "arc energy consumption",
+    "piecewise-linear concave charging curves",
+    "partial recharge decisions"
+  ],
+  "compatibility": {
+    "E-VRP-NL": "direct_fit",
+    "linear_charging_EVRP": "conditional_fit (model simplification)",
+    "E-VRPTW": "unsupported unless windows supplied"
+  },
+  "licence": {
+    "text": "VRP-REP public listing; instance-level redistribution terms require source check",
+    "gate": "manual_review",
+    "redistribute": false,
+    "evidence_url": "https://www.vrp-rep.org/datasets/item/2016-0020.html"
+  },
+  "citations": [
+    {
+      "id": "P03",
+      "doi": "10.1016/j.trb.2017.02.004",
+      "title": "The electric vehicle routing problem with nonlinear charging function",
+      "authors": "Alejandro Montoya, Christelle Guéret, Jorge E. Mendoza, Juan G. Villegas",
+      "year": 2017,
+      "venue": "Transportation Research Part B: Methodological, 103, 87–110",
+      "url": "https://doi.org/10.1016/j.trb.2017.02.004"
+    }
+  ],
+  "parser": null,
+  "local": {
+    "status": "catalogued_not_yet_ingested",
+    "instances": 0,
+    "folder": "data/raw/montoya-nonlinear-charging"
+  },
+  "notes": "Official VRP-REP catalogue lists 120 instances. DIMACS identifies this as the E-VRP-NL base set. Retrieve exact files from VRP-REP/DIMACS source and validate."
+}

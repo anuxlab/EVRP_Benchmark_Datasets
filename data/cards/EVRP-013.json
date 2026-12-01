@@ -1,0 +1,66 @@
+{
+  "card_version": 1,
+  "id": "EVRP-013",
+  "name": "Electric autonomous dial-a-ride benchmark (adjacent family)",
+  "problem_families": [
+    "eADARP",
+    "electric dial-a-ride",
+    "ride-pooling"
+  ],
+  "source": {
+    "adapter": "github",
+    "source_id": "claudiabongiovanni/eADARP",
+    "version": "main (pin resolved commit)",
+    "url": "https://github.com/claudiabongiovanni/eADARP",
+    "destination": "data/raw/electric-dial-a-ride"
+  },
+  "doi": null,
+  "published_instances": null,
+  "key_parameters": [
+    "requests/origins/destinations",
+    "time windows and ride-time constraints",
+    "depots",
+    "charging stations",
+    "vehicle capacities",
+    "initial battery inventory",
+    "recharge rates",
+    "Uber-derived travel times"
+  ],
+  "compatibility": {
+    "eADARP": "direct_fit",
+    "freight_EVPRTW": "not_applicable"
+  },
+  "licence": {
+    "text": "repository licence/file terms should be checked",
+    "gate": "manual_review",
+    "redistribute": false,
+    "evidence_url": "https://github.com/claudiabongiovanni/eADARP"
+  },
+  "citations": [
+    {
+      "id": "P15",
+      "doi": null,
+      "title": "The electric autonomous dial-a-ride problem",
+      "authors": "Claudia Bongiovanni, Moshe Kaspi, Nikolas Geroliminis",
+      "year": 2019,
+      "venue": "Transportation Research Part B: Methodological, 122, 436–456",
+      "url": "https://github.com/claudiabongiovanni/eADARP"
+    },
+    {
+      "id": "P16",
+      "doi": "10.1186/s12544-022-00560-3",
+      "title": "Survey of charging management and infrastructure planning for electrified demand-responsive transport systems: Methodologies and recent developments",
+      "authors": "Tai-Yu Ma, Yumeng Fang",
+      "year": 2022,
+      "venue": "European Transport Research Review, 14, article 36",
+      "url": "https://doi.org/10.1186/s12544-022-00560-3"
+    }
+  ],
+  "parser": null,
+  "local": {
+    "status": "catalogued_not_yet_ingested",
+    "instances": 0,
+    "folder": "data/raw/electric-dial-a-ride"
+  },
+  "notes": "Adjacent electric mobility benchmark, not a freight EVRP dataset. Include in a separate problem-family collection."
+}

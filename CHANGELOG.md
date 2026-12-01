@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.2 — 2026-12-01
+
+- **Fix: harvester crashed on the Python 3.11 runner** (`SyntaxError: f-string expression part cannot include a backslash`, `scripts/vrprep_harvest.py` line 275). The code had been written and tested on a newer Python that accepts it; the CI runners use 3.11. Fixed, and guarded by `tests/test_python_compat.py` (detects f-string constructs that only Python >= 3.12 accepts) plus a `compileall` step at the start of the VRP-REP workflow so such an error fails fast with a clear message.
+- `download` mode now runs `discover` automatically when the catalogue is still the offline seed, so a first run no longer requires a separate step; the discovery report is saved as `vrprep-report.discover.md` and the catalogue refresh is included in the PR.
+- Tests: 61 in the supplied snapshot.
+
+
 ## 0.6.1 — 2026-12-01
 
 - **VRP-REP discovery hardened after the first live run** (Playwright rendered the pages but found no dataset links, so nothing was catalogued). Discovery now:

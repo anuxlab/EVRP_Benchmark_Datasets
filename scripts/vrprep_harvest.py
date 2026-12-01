@@ -272,7 +272,8 @@ def discover_ids(base, args, log, dbg):
         st, html = get(url)
         dbg.probe(f"known item {vid}", url, st, html)
         dbg.save(f"item-{vid}.html", html)
-        log.append(f"- known item {vid}: HTTP {st}, {len(re.findall(r'<a\s', html, re.I))} anchors")
+        n_anchors = len(re.findall(r"<a\s", html, re.I))
+        log.append(f"- known item {vid}: HTTP {st}, {n_anchors} anchors")
         if st == 200:
             found.setdefault(vid, url)
 
@@ -401,6 +402,16 @@ def cmd_plan(args):
 
 
 def cmd_download(args):
+    if vr.load_catalogue(ROOT).get("origin") != "harvested":      # first run: discover automatically
+        print("Catalogue is the offline seed (no download URLs) -> running discovery first.\n")
+        d_args = argparse.Namespace(**{**vars(args), "report": str(Path(args.report).with_suffix(".discover.md"))})
+        rc = cmd_discover(d_args)
+        if rc != 0:
+            return rc
+        out = os.environ.get("GITHUB_OUTPUT")
+        if out:
+            with open(out, "a") as f:
+                f.write("catalogue_updated=true\n")
     stage_root = Path(args.staging)
     stage_root.mkdir(parents=True, exist_ok=True)
     cat = vr._load(ROOT / vr.CATALOGUE, {})

@@ -348,10 +348,24 @@ def test_noncommercial_flag(tmp_path):
     assert r.returncode == 0 and (root / "data/raw/vrp-rep/CVRP/2099-0003_nc-set/n1.xml").exists()
 
 
-def test_download_refuses_seed_catalogue(tmp_path):
+def test_download_on_seed_catalogue_discovers_first(tmp_path):
     root = make_root(tmp_path)
-    r = harvest(root, "download")
-    assert r.returncode != 0 and "offline seed" in (r.stdout + r.stderr)
+    srv = Server(SITE)
+    try:
+        r = harvest(root, "download", "--base-url", srv.url, "--dataset", "2099-0001")
+    finally:
+        srv.close()
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "running discovery first" in r.stdout
+    assert json.loads((root / "data/vrprep/catalogue.json").read_text())["origin"] == "harvested"
+    assert (root / "data/raw/vrp-rep/VRPTW/2099-0001_open-tw-set/tw1.xml").exists()
+
+
+def test_download_fails_clearly_when_discovery_finds_nothing(tmp_path):
+    root = make_root(tmp_path)
+    r = harvest(root, "download", "--base-url", "http://127.0.0.1:9", "--no-enumerate")
+    assert r.returncode == 2 and "No dataset pages found" in r.stdout
+    assert not (root / "data/vrprep/catalogue.json").exists()
 
 
 # ------------------------------------------------------------ CLI

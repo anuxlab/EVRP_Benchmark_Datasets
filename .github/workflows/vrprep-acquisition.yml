@@ -69,6 +69,9 @@ jobs:
           python -m pip install playwright
           python -m playwright install --with-deps chromium
 
+      - name: Syntax check (the runner's Python, fails fast)
+        run: python -m compileall -q src scripts
+
       - name: Run harvester
         id: harvest
         env:
@@ -112,7 +115,7 @@ jobs:
         with:
           name: vrprep-${{ inputs.mode }}-${{ github.run_number }}
           path: |
-            vrprep-report.md
+            vrprep-report*.md
             runner-logs/
             acquisition-staging/vrprep/results.json
             data/vrprep/
@@ -121,7 +124,7 @@ jobs:
           retention-days: 90
 
       - name: Open pull request (catalogue refresh or licence-cleared data)
-        if: success() && (inputs.mode == 'discover' || steps.harvest.outputs.commit_allowed == 'true')
+        if: success() && (inputs.mode == 'discover' || steps.harvest.outputs.commit_allowed == 'true' || steps.harvest.outputs.catalogue_updated == 'true')
         uses: peter-evans/create-pull-request@v8
         with:
           token: ${{ secrets.GH_PR_TOKEN || secrets.GITHUB_TOKEN }}

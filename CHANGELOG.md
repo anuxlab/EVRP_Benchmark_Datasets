@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.6.3 — 2026-12-01
+
+Result of the first successful live discovery (95 datasets found, item pages reachable) and the first download attempt (all 94 requests answered HTTP 401).
+
+- **Downloads can use the browser.** HTTP is tried first with browser-like headers, the item page's session cookies and a Referer (ranked candidate links, at most three). If that fails and `--render` is on, a Chromium session opens the item page and clicks its own *Download* control, so any token or JavaScript the site needs is supplied by the browser. Tested against a local mock site whose file endpoint answers 401 unless a JavaScript-fetched bearer token is sent.
+- **Every attempt is recorded** in `acquisition-staging/vrprep/results.json` (URL, HTTP status, `WWW-Authenticate` / `Location` / `Content-Type`, body snippet) and the report says so when nothing was stored.
+- **Fail fast:** a batch stops after 5 consecutive failed datasets (`--abort-after`) instead of repeating the same refusal for every dataset.
+- **New `ingest` mode** for archives you download yourself, for example when the site requires a login (the harvester does not try to bypass a login). Put `<vrprep-id>.zip` files in `data/vrprep/manual/` and run the workflow with `mode=ingest`; archives go through the same safe extraction, XML validation, licence gate and variant-based storage. `--licence-confirmed` records that the operator checked the licence.
+- Licences are now also detected from Creative Commons badge links (`creativecommons.org/licenses/...`), not only from page text (the first run classified all 95 datasets as `unknown`).
+- A batch that only stages datasets for licence review no longer exits with an error; failures and refusals still do. The report is also written to the job summary.
+- Tests: 66 in the supplied snapshot, including a real-Chromium test (skipped automatically when Playwright is not installed).
+
+
 ## 0.6.2 — 2026-12-01
 
 - **Fix: harvester crashed on the Python 3.11 runner** (`SyntaxError: f-string expression part cannot include a backslash`, `scripts/vrprep_harvest.py` line 275). The code had been written and tested on a newer Python that accepts it; the CI runners use 3.11. Fixed, and guarded by `tests/test_python_compat.py` (detects f-string constructs that only Python >= 3.12 accepts) plus a `compileall` step at the start of the VRP-REP workflow so such an error fails fast with a clear message.

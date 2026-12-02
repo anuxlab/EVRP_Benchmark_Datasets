@@ -178,11 +178,36 @@ BLOBS = {
 }
 
 
+AUTH_BLOBS = {f"/datasets/download/2098-000{i}": make_zip({f"a{i}.xml": xml_instance(f"a{i}", tw=True)}) for i in range(1, 7)}
+JS_BUTTON = """<button id="dl" onclick="go()">Download</button><script>
+async function go(){ const t=(await (await fetch('/api/token')).json()).token;
+ const r=await fetch('/datasets/download/%s',{headers:{Authorization:'Bearer '+t}});
+ const b=await r.blob(); const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download='%s.zip';
+ document.body.appendChild(a); a.click(); }</script>"""
+
+
+def auth_site(n=1, badge=True):
+    pages = {"/datasets.html": "".join(f'<a href="/datasets/item/2098-000{i}.html">x</a>' for i in range(1, n + 1))}
+    for i in range(1, n + 1):
+        vid = f"2098-000{i}"
+        lic = '<a href="https://creativecommons.org/licenses/by/4.0/"><img alt="badge"></a>' if badge else ""
+        pages[f"/datasets/item/{vid}.html"] = page(f"Auth set {i}", ["vrptw"], [], f"/datasets/download/{vid}", "", 1, extra=lic + JS_BUTTON % (vid, vid))
+    return pages
+
+
 class Handler(http.server.BaseHTTPRequestHandler):
     site = SITE
 
     def do_GET(self):
         path = self.path.split("?")[0]
+        if path == "/api/token":
+            body = b'{"token": "T0K3N"}'
+            self.send_response(200); self.send_header("Content-Type", "application/json"); self.send_header("Content-Length", str(len(body))); self.end_headers(); self.wfile.write(body); return
+        if path.startswith("/datasets/download/auth-") or path in AUTH_BLOBS:
+            if self.headers.get("Authorization") != "Bearer T0K3N":
+                self.send_response(401); self.send_header("WWW-Authenticate", 'Bearer realm="vrp-rep"'); self.end_headers(); return
+            body = AUTH_BLOBS[path]
+            self.send_response(200); self.send_header("Content-Type", "application/zip"); self.send_header("Content-Length", str(len(body))); self.end_headers(); self.wfile.write(body); return
         if path in self.site:
             val = self.site[path]
             if isinstance(val, tuple):                      # (status, body) for error simulations
@@ -384,3 +409,96 @@ def test_cli_variants_and_by_variant(capsys, tmp_path):
     assert cli(["--root", str(root), "vrprep", "instances", "--variant", "VRPTW", "--json"]) == 0
     assert json.loads(capsys.readouterr().out)[0]["variant"] == "VRPTW"
     assert cli(["--root", str(root), "vrprep", "validate"]) == 0
+
+
+# ------------------------------------------------------------ authenticated downloads, browser fallback, ingest
+def has_playwright():
+    try:
+        import playwright.sync_api  # noqa: F401
+        return True
+    except ImportError:
+        return False
+
+
+def harvest_env(root, *argv, **env):
+    e = {**os.environ, "EVRP_ROOT": str(root), "PYTHONPATH": str(ROOT / "src"), **env}
+    return subprocess.run([sys.executable, str(SCRIPT), *argv, "--delay", "0", "--report", str(root / "report.md"),
+                           "--staging", str(root / "stage")], env=e, capture_output=True, text=True, cwd=root)
+
+
+def test_cc_badge_licence_and_download_ranking(tmp_path):
+    root = make_root(tmp_path)
+    site = auth_site(1)
+    site["/datasets/item/2098-0001.html"] = page("Menu noise", ["vrptw"], [], "/datasets/download/2098-0001", "", 1,
+        extra='<a href="/schemas/download/spec.xsd">Download schema</a><a href="https://creativecommons.org/licenses/by-nc/4.0/">lic</a>')
+    srv = Server(site)
+    try:
+        assert harvest(root, "discover", "--base-url", srv.url, "--no-enumerate").returncode == 0
+    finally:
+        srv.close()
+    d = json.loads((root / "data/vrprep/catalogue.json").read_text())["datasets"][0]
+    assert d["licence_class"] == "noncommercial" and d["licence_text"] == "CC BY-NC 4.0"
+    assert d["download_urls"] == [d["download_urls"][0]] and d["download_urls"][0].endswith("/datasets/download/2098-0001")
+
+
+def test_http_401_is_recorded_with_headers_and_batch_aborts_early(tmp_path):
+    root = make_root(tmp_path)
+    srv = Server(auth_site(6))
+    try:
+        assert harvest(root, "discover", "--base-url", srv.url, "--no-enumerate").returncode == 0
+        r = harvest(root, "download", "--abort-after", "2")
+    finally:
+        srv.close()
+    assert r.returncode == 1 and "Nothing was stored" in r.stdout and "do not work around a login" in r.stdout
+    res = json.loads((root / "stage/results.json").read_text())
+    assert [x["status"] for x in res] == ["failed", "failed", "skipped", "skipped", "skipped", "skipped"]
+    att = res[0]["attempts"][0]
+    assert att["status"] == 401 and att["via"] == "http" and "Bearer" in att["headers"]["WWW-Authenticate"]
+
+
+def test_browser_fallback_downloads_what_plain_http_cannot(tmp_path):
+    if not has_playwright():
+        pytest.skip("playwright not installed")
+    root = make_root(tmp_path)
+    srv = Server(auth_site(1))
+    try:
+        assert harvest(root, "discover", "--base-url", srv.url, "--no-enumerate").returncode == 0
+        r = harvest_env(root, "download", VRPREP_CLICK_TIMEOUT_MS="3000", **{}) if False else \
+            subprocess.run([sys.executable, str(SCRIPT), "download", "--render", "--delay", "0", "--report", str(root / "report.md"),
+                            "--staging", str(root / "stage")], env={**os.environ, "EVRP_ROOT": str(root), "PYTHONPATH": str(ROOT / "src"),
+                            "VRPREP_CLICK_TIMEOUT_MS": "3000"}, capture_output=True, text=True, cwd=root)
+    finally:
+        srv.close()
+    assert r.returncode == 0, r.stdout + r.stderr
+    folder = root / "data/raw/vrp-rep/VRPTW/2098-0001_auth-set-1"
+    assert (folder / "a1.xml").exists()
+    src = json.loads((folder / "SOURCE.json").read_text())
+    assert src["archives"][0]["via"] == "browser" and src["licence_class"] == "verified"
+    res = json.loads((root / "stage/results.json").read_text())[0]
+    assert res["status"] == "stored" and res["attempts"][0]["status"] == 401        # the plain HTTP attempt failed first
+    assert [i.id for i in list_vrprep_instances(variant="vrptw", root=root)] == ["VRPREP/VRPTW/2098-0001/a1"]
+
+
+def test_ingest_manual_archive_into_variant_folder(tmp_path):
+    root = make_root(tmp_path)
+    manual = root / "manual"
+    manual.mkdir()
+    (manual / "2097-0001.zip").write_bytes(make_zip({"m1.xml": xml_instance("m1"), "notes.txt": "hi"}))
+    r = harvest(root, "ingest", "--archive", str(manual), "--variant", "CVRP")
+    assert r.returncode == 0 and "staged_licence_review" in r.stdout                 # licence unknown -> not committed
+    assert not list((root / "data/raw/vrp-rep").glob("CVRP/*"))
+    r = harvest(root, "ingest", "--archive", str(manual), "--variant", "CVRP", "--licence-confirmed")
+    assert r.returncode == 0, r.stdout + r.stderr
+    folder = root / "data/raw/vrp-rep/CVRP/2097-0001_2097-0001"
+    assert (folder / "m1.xml").exists()
+    src = json.loads((folder / "SOURCE.json").read_text())
+    assert src["archives"][0]["via"] == "manual" and "confirmed by the operator" in src["licence_gate"]
+    assert [i.id for i in list_vrprep_instances(variant="CVRP", root=root)] == ["VRPREP/CVRP/2097-0001/m1"]
+
+
+def test_ingest_requires_a_recognisable_dataset_id(tmp_path):
+    root = make_root(tmp_path)
+    f = root / "mystery.zip"
+    f.write_bytes(make_zip({"x.xml": xml_instance()}))
+    r = harvest(root, "ingest", "--archive", str(f))
+    assert r.returncode != 0 and "cannot tell the dataset id" in (r.stdout + r.stderr)

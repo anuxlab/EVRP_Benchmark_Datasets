@@ -4,10 +4,10 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "discover = crawl VRP-REP and refresh data/vrprep/catalogue.json; download = fetch datasets into data/raw/vrp-rep/<VARIANT>/"
+        description: "discover = refresh data/vrprep/catalogue.json; download = fetch datasets into data/raw/vrp-rep/<VARIANT>/; ingest = store archives you downloaded yourself (data/vrprep/manual/<id>.zip)"
         required: true
         type: choice
-        options: [discover, plan, download]
+        options: [discover, plan, download, ingest]
         default: discover
       variant:
         description: "Variant filter, comma separated (e.g. CVRP,VRPTW). Empty = all"
@@ -34,6 +34,16 @@ on:
         required: false
         type: string
         default: ""
+      archive_dir:
+        description: "ingest: folder in the repository holding <vrprep-id>.zip archives downloaded manually"
+        required: false
+        type: string
+        default: "data/vrprep/manual"
+      licence_confirmed:
+        description: "ingest/download: I checked that the dataset licence allows storing it in this repository"
+        required: true
+        type: boolean
+        default: false
       allow_noncommercial:
         description: "download: also commit CC BY-NC datasets (still redistributable only for non-commercial use)"
         required: true
@@ -82,20 +92,24 @@ jobs:
           RENDER: ${{ inputs.render }}
           ENUM: ${{ inputs.enumerate_ids }}
           NONCOMM: ${{ inputs.allow_noncommercial }}
+          ARCHIVE_DIR: ${{ inputs.archive_dir }}
+          LICENCE_OK: ${{ inputs.licence_confirmed }}
         run: |
           set -o pipefail
           mkdir -p runner-logs
           args=("$MODE" --report vrprep-report.md)
           [[ -n "$VARIANT" ]] && args+=(--variant "$VARIANT")
           [[ -n "$DATASETS" ]] && args+=(--dataset "$DATASETS")
-          [[ "$MODE" != "discover" ]] && args+=(--max-datasets "$MAX_DATASETS")
+          [[ "$MODE" == "download" || "$MODE" == "plan" ]] && args+=(--max-datasets "$MAX_DATASETS")
+          [[ "$MODE" == "ingest" ]] && args+=(--archive "$ARCHIVE_DIR")
+          [[ "$LICENCE_OK" == "true" ]] && args+=(--licence-confirmed)
           [[ "$RENDER" == "true" ]] && args+=(--render)
           [[ -n "$ENUM" ]] && args+=(--enumerate "$ENUM")
           [[ "$NONCOMM" == "true" ]] && args+=(--allow-noncommercial)
           python scripts/vrprep_harvest.py "${args[@]}" 2>&1 | tee runner-logs/vrprep-${MODE}.log
 
       - name: Validate stored VRP-REP files and refresh inventory
-        if: inputs.mode == 'download' && steps.harvest.outputs.commit_allowed == 'true'
+        if: (inputs.mode == 'download' || inputs.mode == 'ingest') && steps.harvest.outputs.commit_allowed == 'true'
         run: |
           set -o pipefail
           PYTHONPATH=src python -m evrp_bench.cli vrprep validate 2>&1 | tee runner-logs/vrprep-validate.txt
@@ -104,7 +118,7 @@ jobs:
           PYTHONPATH=src python -m evrp_bench.cli variants --local 2>&1 | tee runner-logs/variants.txt
 
       - name: Run repository tests
-        if: inputs.mode == 'download' && steps.harvest.outputs.commit_allowed == 'true'
+        if: (inputs.mode == 'download' || inputs.mode == 'ingest') && steps.harvest.outputs.commit_allowed == 'true'
         run: |
           python -m pip install -e ".[test]"
           PYTHONPATH=src python -m pytest -q 2>&1 | tee runner-logs/tests.txt

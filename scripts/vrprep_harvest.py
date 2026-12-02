@@ -40,6 +40,7 @@ ITEM_RE = re.compile(r"/(datasets|variants|references)/item/([^/?#]+?)(?:\.html)
 DOWNLOAD_RE = re.compile(r"/datasets/download/|\.(zip|tar|tgz|gz|xml|vrp|txt|dat)(\?|$)", re.I)
 DOI_RE = re.compile(r"10\.\d{4,9}/[^\s\"<>]+")
 SAFE_CC = re.compile(r"\bCC0\b|public domain|\bCC[ -]BY(?![ -]N[CD])(?:[ -]SA)?\b|creative commons (?:attribution)(?![- ]non)", re.I)
+CC_HREF = re.compile(r"creativecommons\.org/(licenses|publicdomain)/([a-z\-]+)/?([\d.]+)?", re.I)
 NONCOMMERCIAL = re.compile(r"\bCC[ -]BY[ -]NC|non-?commercial", re.I)
 
 
@@ -139,6 +140,24 @@ def classify_licence(text: str) -> str:
     return "unknown"
 
 
+def licence_from_links(lks) -> str:
+    """Licence badges are usually links to creativecommons.org/... rather than text."""
+    for u, _t in lks:
+        m = CC_HREF.search(u)
+        if m:
+            kind, code, ver = m.groups()
+            if kind.lower() == "publicdomain":
+                return "CC0 1.0 (public domain dedication)" if code.lower() == "zero" else "public domain"
+            return f"CC {code.upper()} {ver or ''}".strip()
+    return ""
+
+
+def rank_downloads(urls, vid):
+    """Prefer links that name the dataset id or the /datasets/download/ endpoint over generic menu links."""
+    pref = [u for u in urls if vid in u or "/datasets/download/" in u]
+    return pref or list(urls)
+
+
 def parse_dataset_page(html: str, url: str) -> dict:
     tp = TextParser()
     tp.feed(html)
@@ -158,13 +177,13 @@ def parse_dataset_page(html: str, url: str) -> dict:
         if DOWNLOAD_RE.search(u) or re.search(r"download", t, re.I):
             if not ITEM_RE.search(urllib.parse.urlparse(u).path):
                 downloads.append(u)
-    lic = ""
-    lm = re.search(r"(?i)(licen[cs]e[^.]{0,200}|creative commons[^.]{0,120}|CC[ -]BY[^.]{0,60}|CC0[^.]{0,40}|public domain[^.]{0,40})", full)
+    lic = licence_from_links(lks)
+    lm = None if lic else re.search(r"(?i)(licen[cs]e[^.]{0,200}|creative commons[^.]{0,120}|CC[ -]BY[^.]{0,60}|CC0[^.]{0,40}|public domain[^.]{0,40})", full)
     if lm:
         lic = lm.group(0).strip()
     n = re.search(r"(\d+)\s+instances?", full, re.I)
     return {"vrprep_id": vid, "title": title, "variants": variants or [], "instances": int(n.group(1)) if n else None,
-            "item_url": url, "download_urls": list(dict.fromkeys(downloads)), "licence_text": lic,
+            "item_url": url, "download_urls": rank_downloads(list(dict.fromkeys(downloads)), vid), "licence_text": lic,
             "licence_class": classify_licence(lic), "references": refs, "status": "catalogued"}
 
 
@@ -364,6 +383,12 @@ def cmd_discover(args):
 
 
 # ---------------------------------------------------------------- selection / download
+class DownloadFailure(Exception):
+    def __init__(self, message, attempts=None):
+        super().__init__(message)
+        self.attempts = attempts or []
+
+
 def select(args):
     cat = vr.load_catalogue(ROOT)
     if cat.get("origin") != "harvested":
@@ -379,13 +404,15 @@ def select(args):
         variants = [vr.norm_variant(v) for v in d.get("variants", [])] or ["UNCLASSIFIED"]
         if want_v and not (want_v & set(variants)):
             continue
-        if not d.get("download_urls"):
+        if not d.get("download_urls") and not args.render:
             continue
         out.append(d)
     return out[: args.max_datasets] if args.max_datasets else out
 
 
 def gate(d, args):
+    if getattr(args, "licence_confirmed", False):
+        return True, "licence confirmed by the operator (--licence-confirmed)"
     c = d.get("licence_class", "unknown")
     if c == "verified":
         return True, "licence verified (open)"
@@ -401,13 +428,230 @@ def cmd_plan(args):
     return 0
 
 
+def _attempt_record(url, status=None, headers=None, snippet="", via="http", error=None):
+    keep = {k: v for k, v in (headers or {}).items() if k.lower() in ("www-authenticate", "location", "content-type", "content-length", "set-cookie")}
+    return {"via": via, "url": url, "status": status, "headers": keep, "snippet": (snippet or "")[:200], "error": error}
+
+
+def http_fetch(url, target: Path, referer, opener):
+    """Download one file with browser-like headers and the session cookies of the item page."""
+    import urllib.error
+    import urllib.request
+    req = urllib.request.Request(url, headers={"User-Agent": BROWSER_UA, "Referer": referer, "Accept": "*/*"})
+    try:
+        resp = opener.open(req, timeout=120)
+    except urllib.error.HTTPError as e:
+        raise DownloadFailure(f"HTTP {e.code}", [_attempt_record(url, e.code, dict(e.headers), e.read(300).decode("utf-8", "replace"))])
+    except Exception as e:  # noqa: BLE001
+        raise DownloadFailure(str(e), [_attempt_record(url, error=f"{type(e).__name__}: {e}")])
+    ctype = resp.headers.get("Content-Type", "")
+    if "text/html" in ctype:                            # a login / error page, not a data file
+        raise DownloadFailure("HTML page instead of a data file", [_attempt_record(url, resp.status, dict(resp.headers), resp.read(300).decode("utf-8", "replace"))])
+    import hashlib
+    target.parent.mkdir(parents=True, exist_ok=True)
+    digest, total = hashlib.sha256(), 0
+    with target.open("wb") as dst:
+        while True:
+            chunk = resp.read(1 << 20)
+            if not chunk:
+                break
+            total += len(chunk)
+            if total > acq.MAX_DOWNLOAD_BYTES:
+                target.unlink(missing_ok=True)
+                raise DownloadFailure("download exceeds the configured size limit", [_attempt_record(url, error="size limit")])
+            digest.update(chunk)
+            dst.write(chunk)
+    if total == 0:
+        target.unlink(missing_ok=True)
+        raise DownloadFailure("empty response", [_attempt_record(url, resp.status, error="0 bytes")])
+    return {"url": url, "sha256": digest.hexdigest(), "bytes": total, "via": "http", "path": target}
+
+
+class BrowserSession:
+    """One Chromium instance reused for all datasets; clicks the page's own Download control so that any
+    session, token or JavaScript the site needs is supplied by the browser itself."""
+    def __init__(self):
+        try:
+            from playwright.sync_api import sync_playwright
+        except ImportError:
+            raise SystemExit("--render needs Playwright: pip install playwright && playwright install --with-deps chromium")
+        self._pw = sync_playwright().start()
+        self._browser = self._pw.chromium.launch()
+        self._ctx = self._browser.new_context(user_agent=BROWSER_UA, accept_downloads=True)
+
+    def download(self, item_url, dest_dir: Path, vid):
+        import hashlib
+        page = self._ctx.new_page()
+        seen = []
+        page.on("response", lambda r: seen.append((r.status, r.url)) if r.status >= 400 else None)
+        try:
+            page.goto(item_url, wait_until="networkidle")
+            page.wait_for_timeout(1500)
+            cand = page.locator("a[href*='download' i], a:has-text('Download'), button:has-text('Download'), [role=button]:has-text('Download')")
+            n = min(cand.count(), 10)
+            for i in range(n):
+                try:
+                    with page.expect_download(timeout=int(os.environ.get("VRPREP_CLICK_TIMEOUT_MS", "20000"))) as info:
+                        cand.nth(i).click()
+                    dl = info.value
+                    name = acq.safe_name(dl.suggested_filename or f"{vid}.zip")
+                    dest_dir.mkdir(parents=True, exist_ok=True)
+                    target = dest_dir / name
+                    dl.save_as(str(target))
+                    data = target.read_bytes()
+                    if not data:
+                        raise DownloadFailure("browser download was empty")
+                    return {"url": f"{item_url}#browser-download", "sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data),
+                            "via": "browser", "path": target}
+                except DownloadFailure:
+                    raise
+                except Exception:  # noqa: BLE001  (this control did not start a download; try the next one)
+                    if page.url.split("#")[0] != item_url:          # the click navigated away (e.g. to an error page)
+                        page.goto(item_url, wait_until="networkidle")
+                        page.wait_for_timeout(500)
+                    continue
+            raise DownloadFailure("browser: no download was triggered", [_attempt_record(page.url, via="browser", error=f"{n} Download controls tried; failed responses: {seen[:5]}")])
+        finally:
+            page.close()
+
+    def close(self):
+        try:
+            self._browser.close()
+        finally:
+            self._pw.stop()
+
+
+def fetch_archives(d, stage, args, holder):
+    """HTTP first (ranked candidates, session cookies, Referer), then the browser. Every attempt is recorded."""
+    import urllib.request
+    from http.cookiejar import CookieJar
+    dl_dir = stage / "downloads"
+    attempts = []
+    opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(CookieJar()))
+    try:                                                  # prime the session like a browser visit would
+        opener.open(urllib.request.Request(d["item_url"], headers={"User-Agent": BROWSER_UA}), timeout=60).read(1000)
+    except Exception:  # noqa: BLE001
+        pass
+    for u in d.get("download_urls", [])[:3]:
+        name = acq.safe_name(urllib.parse.urlparse(u).path.rsplit("/", 1)[-1] or f"{d['vrprep_id']}.zip")
+        if "." not in name:
+            name += ".zip"
+        try:
+            return [http_fetch(u, dl_dir / name, d["item_url"], opener)], attempts
+        except DownloadFailure as e:
+            attempts += e.attempts
+    if args.render:
+        if holder.get("browser") is None:
+            holder["browser"] = BrowserSession()
+        try:
+            return [holder["browser"].download(d["item_url"], dl_dir, d["vrprep_id"])], attempts
+        except DownloadFailure as e:
+            attempts += e.attempts
+    raise DownloadFailure("all download attempts failed", attempts)
+
+
+def process_dataset(d, args, fetch, cat, stage_root):
+    """Fetch (via ``fetch``), extract safely, validate XML, apply the licence gate and store by variant."""
+    vid = d["vrprep_id"]
+    stage = stage_root / vid
+    if stage.exists():
+        shutil.rmtree(stage)
+    (stage / "downloads").mkdir(parents=True)
+    rec = {"vrprep_id": vid, "title": d["title"], "variants": d["variants"], "status": "failed", "files": 0,
+           "xml_valid": 0, "xml_invalid": 0, "attempts": []}
+    try:
+        archives, rec["attempts"] = fetch(d, stage)
+        acq.extract_archives(stage / "downloads")
+        files = [p for p in (stage / "downloads").rglob("*") if p.is_file() and p.suffix.lower() in acq.DATA_EXTENSIONS]
+        valid = []
+        for p in files:
+            if p.suffix.lower() == ".xml":
+                inst = vr.read_instance(p)
+                if inst.errors:
+                    rec["xml_invalid"] += 1
+                    rec.setdefault("xml_errors", []).append(f"{p.name}: {inst.errors[0]}")
+                    continue
+                rec["xml_valid"] += 1
+            valid.append(p)
+        rec["files"] = len(valid)
+        if not valid:
+            raise acq.AcquisitionError("no valid data files in the archive(s)")
+        ok, why = gate(d, args)
+        rec["gate"] = why
+        if not ok:
+            rec["status"] = "staged_licence_review"
+            return rec
+        variant = (d["variants"] or ["UNCLASSIFIED"])[0]
+        folder = ROOT / vr.dataset_folder(vid, d["title"], variant)
+        if folder.exists():
+            shutil.rmtree(folder)
+        for p in valid:
+            rel = p.relative_to(stage / "downloads")
+            parts = [x for x in rel.parts[:-1] if not x.endswith("_contents")] + [rel.parts[-1]]   # drop extraction wrappers
+            dest = folder / Path(*[acq.safe_name(x) if i < len(parts) - 1 else x for i, x in enumerate(parts)])
+            if dest.exists():                              # same name from two archives: keep both
+                dest = dest.with_name(f"{dest.stem}__{len(list(dest.parent.glob(dest.stem + '*')))}{dest.suffix}")
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(p, dest)
+        (folder / "SOURCE.json").write_text(json.dumps({
+            "vrprep_id": vid, "title": d["title"], "variants": d["variants"], "primary_variant": variant,
+            "item_url": d["item_url"], "download_urls": d.get("download_urls", []),
+            "archives": [{"url": a["url"], "sha256": a["sha256"], "bytes": a["bytes"], "via": a.get("via", "http")} for a in archives],
+            "retrieved_utc": datetime.now(timezone.utc).isoformat(), "licence_text": d.get("licence_text", ""),
+            "licence_class": d.get("licence_class", "unknown"), "licence_gate": why, "references": d.get("references", [])}, indent=2) + "\n")
+        rec["status"], rec["folder"] = "stored", folder.relative_to(ROOT).as_posix()
+        for c in cat.get("datasets", []):
+            if c["vrprep_id"] == vid:
+                c["status"], c["local_folder"] = "local", rec["folder"]
+    except DownloadFailure as e:
+        rec["error"], rec["attempts"] = f"DownloadFailure: {e}", e.attempts
+    except (acq.AcquisitionError, OSError) as e:
+        rec["error"] = f"{type(e).__name__}: {e}"
+    return rec
+
+
+def finish_batch(args, results, selected, cat, stage_root, catalogue_updated):
+    if cat:
+        (ROOT / vr.CATALOGUE).write_text(json.dumps(cat, indent=1) + "\n")
+    vr.write_inventory(ROOT)
+    stored = [r for r in results if r["status"] == "stored"]
+    count = lambda st: sum(r["status"] == st for r in results)  # noqa: E731
+    lines = ["# VRP-REP download report", "", f"Selected: {len(selected)}  stored: {len(stored)}  "
+             f"staged for licence review: {count('staged_licence_review')}  failed: {count('failed')}  "
+             f"skipped after repeated failures: {count('skipped')}", ""]
+    if results and not stored:
+        lines += ["**Nothing was stored.** See `acquisition-staging/vrprep/results.json`: every dataset lists its download attempts "
+                  "(URL, HTTP status, WWW-Authenticate / Location / Content-Type headers, body snippet). HTTP 401 means the site "
+                  "wants credentials; do not work around a login - download the archives in a browser and use `ingest` mode.", ""]
+    lines += ["| dataset | variants | status | files | xml valid/invalid | note |", "|---|---|---|---:|---|---|"]
+    for r in results:
+        lines.append(f"| {r['vrprep_id']} | {', '.join(r['variants'])} | {r['status']} | {r['files']} | "
+                     f"{r['xml_valid']}/{r['xml_invalid']} | {r.get('gate') or r.get('error', '')} |")
+    text = "\n".join(lines) + "\n"
+    Path(args.report).write_text(text)
+    print(text)
+    (stage_root / "results.json").write_text(json.dumps(results, indent=1, default=str))
+    summary = os.environ.get("GITHUB_STEP_SUMMARY")
+    if summary:
+        with open(summary, "a") as f:
+            f.write(text)
+    out = os.environ.get("GITHUB_OUTPUT")
+    if out:
+        with open(out, "a") as f:
+            f.write(f"commit_allowed={'true' if stored else 'false'}\nstored={len(stored)}\n")
+    bad = count('failed') + count('skipped')          # staged-for-review is not a failure; refusals/errors are
+    return 1 if (bad and not stored and not catalogue_updated) else 0
+
+
 def cmd_download(args):
+    catalogue_updated = False
     if vr.load_catalogue(ROOT).get("origin") != "harvested":      # first run: discover automatically
         print("Catalogue is the offline seed (no download URLs) -> running discovery first.\n")
         d_args = argparse.Namespace(**{**vars(args), "report": str(Path(args.report).with_suffix(".discover.md"))})
         rc = cmd_discover(d_args)
         if rc != 0:
             return rc
+        catalogue_updated = True
         out = os.environ.get("GITHUB_OUTPUT")
         if out:
             with open(out, "a") as f:
@@ -416,86 +660,60 @@ def cmd_download(args):
     stage_root.mkdir(parents=True, exist_ok=True)
     cat = vr._load(ROOT / vr.CATALOGUE, {})
     selected = select(args)
+    holder, results, streak = {"browser": None}, [], 0
+    fetch = lambda d, stage: fetch_archives(d, stage, args, holder)  # noqa: E731
+    try:
+        for i, d in enumerate(selected):
+            if streak >= args.abort_after:                           # do not hammer a site that keeps refusing
+                results += [{"vrprep_id": x["vrprep_id"], "title": x["title"], "variants": x["variants"], "status": "skipped",
+                             "files": 0, "xml_valid": 0, "xml_invalid": 0, "error": f"skipped after {streak} consecutive failures",
+                             "attempts": []} for x in selected[i:]]
+                break
+            rec = process_dataset(d, args, fetch, cat, stage_root)
+            results.append(rec)
+            streak = streak + 1 if rec["status"] == "failed" else 0
+            time.sleep(args.delay)
+    finally:
+        if holder["browser"] is not None:
+            holder["browser"].close()
+    return finish_batch(args, results, selected, cat, stage_root, catalogue_updated)
+
+
+def cmd_ingest(args):
+    """Store archives you downloaded yourself (e.g. when the site requires a login): <id>.zip files or any archive with --dataset."""
+    if not args.archive:
+        raise SystemExit("ingest needs --archive <file-or-directory>")
+    src = Path(args.archive)
+    files = [src] if src.is_file() else sorted(p for p in src.iterdir() if p.suffix.lower() in (".zip", ".tar", ".tgz", ".gz", ".xml"))
+    if not files:
+        raise SystemExit(f"no archives found in {src}")
+    cat = vr._load(ROOT / vr.CATALOGUE, {}) or {"origin": "harvested", "datasets": []}
+    by_id = {d["vrprep_id"]: d for d in cat.get("datasets", [])}
+    stage_root = Path(args.staging)
+    stage_root.mkdir(parents=True, exist_ok=True)
     results = []
-    for d in selected:
-        vid = d["vrprep_id"]
-        stage = stage_root / vid
-        if stage.exists():
-            shutil.rmtree(stage)
-        (stage / "downloads").mkdir(parents=True)
-        rec = {"vrprep_id": vid, "title": d["title"], "variants": d["variants"], "status": "failed", "files": 0, "xml_valid": 0, "xml_invalid": 0}
-        try:
-            archives = [acq.save_url(u, stage / "downloads" / acq.safe_name(urllib.parse.urlparse(u).path.split("/")[-1] or f"{vid}.zip")) for u in d["download_urls"]]
-            acq.extract_archives(stage / "downloads")
-            files = [p for p in (stage / "downloads").rglob("*") if p.is_file() and p.suffix.lower() in acq.DATA_EXTENSIONS]
-            valid = []
-            for p in files:
-                if p.suffix.lower() == ".xml":
-                    inst = vr.read_instance(p)
-                    if inst.errors:
-                        rec["xml_invalid"] += 1
-                        rec.setdefault("xml_errors", []).append(f"{p.name}: {inst.errors[0]}")
-                        continue
-                    rec["xml_valid"] += 1
-                valid.append(p)
-            rec["files"] = len(valid)
-            if not valid:
-                raise acq.AcquisitionError("no valid data files in the archive(s)")
-            ok, why = gate(d, args)
-            rec["gate"] = why
-            if not ok:
-                rec["status"] = "staged_licence_review"
-            else:
-                variant = (d["variants"] or ["UNCLASSIFIED"])[0]
-                folder = ROOT / vr.dataset_folder(vid, d["title"], variant)
-                if folder.exists():
-                    shutil.rmtree(folder)
-                for p in valid:
-                    rel = p.relative_to(stage / "downloads")
-                    parts = [x for x in rel.parts[:-1] if not x.endswith("_contents")] + [rel.parts[-1]]  # drop extraction wrappers
-                    dest = folder / Path(*[acq.safe_name(x) if i < len(parts) - 1 else x for i, x in enumerate(parts)])
-                    if dest.exists():                      # same name from two archives: keep both, never overwrite
-                        dest = dest.with_name(f"{dest.stem}__{len(list(dest.parent.glob(dest.stem + '*')))}{dest.suffix}")
-                    dest.parent.mkdir(parents=True, exist_ok=True)
-                    shutil.copy2(p, dest)
-                (folder / "SOURCE.json").write_text(json.dumps({
-                    "vrprep_id": vid, "title": d["title"], "variants": d["variants"], "primary_variant": variant,
-                    "item_url": d["item_url"], "download_urls": d["download_urls"],
-                    "archives": [{"url": a["url"], "sha256": a["sha256"], "bytes": a["bytes"]} for a in archives],
-                    "retrieved_utc": datetime.now(timezone.utc).isoformat(), "licence_text": d["licence_text"],
-                    "licence_class": d["licence_class"], "licence_gate": why, "references": d["references"]}, indent=2) + "\n")
-                rec["status"], rec["folder"] = "stored", folder.relative_to(ROOT).as_posix()
-                for c in cat.get("datasets", []):
-                    if c["vrprep_id"] == vid:
-                        c["status"], c["local_folder"] = "local", rec["folder"]
-        except (acq.AcquisitionError, OSError, Exception) as e:  # keep going: one bad dataset must not stop the batch
-            rec["error"] = f"{type(e).__name__}: {e}"
-        results.append(rec)
-        time.sleep(args.delay)
-    if cat:
-        (ROOT / vr.CATALOGUE).write_text(json.dumps(cat, indent=1) + "\n")
-    vr.write_inventory(ROOT)
-    stored = [r for r in results if r["status"] == "stored"]
-    lines = ["# VRP-REP download report", "", f"Selected: {len(selected)}  stored: {len(stored)}  "
-             f"staged for licence review: {sum(r['status'] == 'staged_licence_review' for r in results)}  "
-             f"failed: {sum(r['status'] == 'failed' for r in results)}", "",
-             "| dataset | variants | status | files | xml valid/invalid | note |", "|---|---|---|---:|---|---|"]
-    for r in results:
-        lines.append(f"| {r['vrprep_id']} | {', '.join(r['variants'])} | {r['status']} | {r['files']} | "
-                     f"{r['xml_valid']}/{r['xml_invalid']} | {r.get('gate') or r.get('error', '')} |")
-    Path(args.report).write_text("\n".join(lines) + "\n")
-    print("\n".join(lines))
-    (stage_root / "results.json").write_text(json.dumps(results, indent=1))
-    out = os.environ.get("GITHUB_OUTPUT")
-    if out:
-        with open(out, "a") as f:
-            f.write(f"commit_allowed={'true' if stored else 'false'}\nstored={len(stored)}\n")
-    return 0 if (stored or not selected) else 1
+    for f in files:
+        m = YEAR_ID.search(args.dataset or f.stem)
+        if not m:
+            raise SystemExit(f"cannot tell the dataset id for {f.name}: name the file <YYYY-NNNN>.zip or pass --dataset")
+        vid = m.group(1)
+        d = by_id.get(vid) or {"vrprep_id": vid, "title": vid, "variants": [args.variant] if args.variant else [],
+                               "item_url": f"{args.base_url.rstrip('/')}/datasets/item/{vid}.html", "download_urls": [],
+                               "licence_text": "", "licence_class": "unknown", "references": []}
+        if args.variant:
+            d = {**d, "variants": [args.variant]}
+        def fetch(dd, stage, f=f):
+            import hashlib
+            target = stage / "downloads" / f.name
+            shutil.copy2(f, target)
+            return [{"url": f"file:{f.name}", "sha256": hashlib.sha256(target.read_bytes()).hexdigest(), "bytes": target.stat().st_size, "via": "manual"}], []
+        results.append(process_dataset(d, args, fetch, cat, stage_root))
+    return finish_batch(args, results, files, cat, stage_root, False)
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("mode", choices=["discover", "plan", "download"])
+    ap.add_argument("mode", choices=["discover", "plan", "download", "ingest"])
     ap.add_argument("--base-url", default=DEFAULT_BASE)
     ap.add_argument("--render", action="store_true", help="render pages with Playwright (JS-built lists)")
     ap.add_argument("--enumerate", help="YEAR1:YEAR2 id probing (default 2014:<current year>, used automatically when nothing else is found)")
@@ -508,10 +726,13 @@ def main(argv=None):
     ap.add_argument("--max-datasets", type=int, default=0)
     ap.add_argument("--allow-noncommercial", action="store_true")
     ap.add_argument("--redownload", action="store_true")
+    ap.add_argument("--abort-after", type=int, default=5, help="stop a batch after this many consecutive failed datasets")
+    ap.add_argument("--archive", help="ingest: archive file or directory you downloaded manually")
+    ap.add_argument("--licence-confirmed", action="store_true", help="ingest/download: you have checked that the licence allows storing the data")
     ap.add_argument("--staging", default="acquisition-staging/vrprep")
     ap.add_argument("--report", default="vrprep-report.md")
     args = ap.parse_args(argv)
-    return {"discover": cmd_discover, "plan": cmd_plan, "download": cmd_download}[args.mode](args)
+    return {"discover": cmd_discover, "plan": cmd_plan, "download": cmd_download, "ingest": cmd_ingest}[args.mode](args)
 
 
 if __name__ == "__main__":

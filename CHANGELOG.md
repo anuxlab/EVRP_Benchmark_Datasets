@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.1 — 2026-12-02
+
+- **Fix: `vrprep-acquisition.yml` failed at startup** ("'licence_policy' is already defined" and five more): the licence-policy / size inputs, their environment variables and one command-line line had been added twice. Duplicates removed.
+- New `tests/test_workflows.py`: scans every workflow for duplicate keys (GitHub rejects them; PyYAML silently keeps the last one, which is why a plain YAML parse had not caught it) and checks the detector reproduces the exact error GitHub reported.
+
+
 ## 0.7.0 — 2026-12-02
 
 Based on the first full live run: browser downloads worked for 94 of 95 VRP-REP datasets and the XML validated, but every dataset was held back because no licence was detected, so only the catalogue JSON reached the repository.

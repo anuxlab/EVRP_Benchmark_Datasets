@@ -60,22 +60,6 @@ on:
         required: true
         type: boolean
         default: false
-      licence_policy:
-        description: "strict = store only datasets with a detected open licence; store-unreviewed = also store datasets whose licence could not be verified (flagged in SOURCE.json and data/vrprep/LICENCE_REVIEW.csv - review before redistributing)"
-        required: true
-        type: choice
-        options: [store-unreviewed, strict]
-        default: store-unreviewed
-      max_file_mb:
-        description: "Skip individual files larger than this many MB (listed in SOURCE.json)"
-        required: true
-        type: string
-        default: "10"
-      max_run_mb:
-        description: "Stop storing new datasets after this many MB in one run (re-run to continue)"
-        required: true
-        type: string
-        default: "600"
       allow_noncommercial:
         description: "download: also commit CC BY-NC datasets (still redistributable only for non-commercial use)"
         required: true
@@ -129,9 +113,6 @@ jobs:
           MAX_FILE_MB: ${{ inputs.max_file_mb }}
           MAX_RUN_MB: ${{ inputs.max_run_mb }}
           LICENCE_OK: ${{ inputs.licence_confirmed }}
-          POLICY: ${{ inputs.licence_policy }}
-          MAX_FILE_MB: ${{ inputs.max_file_mb }}
-          MAX_RUN_MB: ${{ inputs.max_run_mb }}
         run: |
           set -o pipefail
           mkdir -p runner-logs
@@ -141,7 +122,6 @@ jobs:
           [[ "$MODE" == "download" || "$MODE" == "plan" ]] && args+=(--max-datasets "$MAX_DATASETS")
           [[ "$MODE" == "ingest" ]] && args+=(--archive "$ARCHIVE_DIR")
           [[ "$LICENCE_OK" == "true" ]] && args+=(--licence-confirmed)
-          args+=(--licence-policy "$POLICY" --max-file-mb "$MAX_FILE_MB" --max-run-mb "$MAX_RUN_MB")
           args+=(--licence-policy "$POLICY" --max-file-mb "$MAX_FILE_MB" --max-run-mb "$MAX_RUN_MB")
           [[ "$RENDER" == "true" ]] && args+=(--render)
           [[ -n "$ENUM" ]] && args+=(--enumerate "$ENUM")

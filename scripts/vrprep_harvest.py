@@ -181,10 +181,35 @@ def parse_dataset_page(html: str, url: str) -> dict:
     lm = None if lic else re.search(r"(?i)(licen[cs]e[^.]{0,200}|creative commons[^.]{0,120}|CC[ -]BY[^.]{0,60}|CC0[^.]{0,40}|public domain[^.]{0,40})", full)
     if lm:
         lic = lm.group(0).strip()
+    vis = re.search(r"Visibility\W{0,6}(Public|Private)", full, re.I)
+    owner = None
+    for u, t in lks:                                       # the owner is linked to a user/profile page (best effort)
+        if re.search(r"/(profile|users?|contributors?)/[^/?#]+", urllib.parse.urlparse(u).path) and t.strip() and len(t) < 80:
+            owner = {"name": " ".join(t.split()), "url": u}
+            break
     n = re.search(r"(\d+)\s+instances?", full, re.I)
     return {"vrprep_id": vid, "title": title, "variants": variants or [], "instances": int(n.group(1)) if n else None,
             "item_url": url, "download_urls": rank_downloads(list(dict.fromkeys(downloads)), vid), "licence_text": lic,
-            "licence_class": classify_licence(lic), "references": refs, "status": "catalogued"}
+            "licence_class": classify_licence(lic), "references": refs, "status": "catalogued",
+            "visibility": vis.group(1).lower() if vis else "unknown", "owner": owner, "alias": title}
+
+
+def merge_records(static, rendered):
+    """Prefer the rendered page where it knows more (licence, variants, references, download links)."""
+    out = dict(static)
+    if rendered["licence_class"] != "unknown" or (rendered["licence_text"] and not static["licence_text"]):
+        out["licence_text"], out["licence_class"] = rendered["licence_text"], rendered["licence_class"]
+    for k in ("variants", "download_urls", "references"):
+        seen = {json.dumps(x, sort_keys=True) for x in static[k]}
+        out[k] = list(static[k]) + [x for x in rendered[k] if json.dumps(x, sort_keys=True) not in seen]
+    if rendered.get("visibility", "unknown") != "unknown":
+        out["visibility"] = rendered["visibility"]
+    if rendered.get("owner") and not static.get("owner"):
+        out["owner"] = rendered["owner"]
+    if rendered.get("instances") and not static.get("instances"):
+        out["instances"] = rendered["instances"]
+    out["download_urls"] = rank_downloads(out["download_urls"], static["vrprep_id"])
+    return out
 
 
 # ---------------------------------------------------------------- discovery
@@ -335,13 +360,16 @@ def cmd_discover(args):
     for vid, url in sorted(found.items()):
         try:
             st, html = get(url)
+            rendered = False
             if st != 200 and args.render:
-                html, st = render(url, dbg, "item"), 200
+                html, st, rendered = render(url, dbg, "item"), 200, True
             if st != 200:
                 raise acq.AcquisitionError(f"HTTP {st}")
             rec = parse_dataset_page(html, url)
-            if not rec["download_urls"] and args.render:       # download links may be added by JavaScript
-                rec = parse_dataset_page(render(url, dbg, "item"), url)
+            if rendered and not rec["variants"] and not rec["download_urls"]:
+                raise acq.AcquisitionError("not a dataset page (no variants and no download link)")   # e.g. '2012-2013' in text
+            if args.render and not rendered and (not rec["download_urls"] or not rec["variants"] or rec["licence_class"] == "unknown"):
+                rec = merge_records(rec, parse_dataset_page(render(url, dbg, "item"), url))   # details built by JavaScript
             datasets.append(rec)
             if len(datasets) <= 3:
                 dbg.save(f"item-{vid}-parsed.json", json.dumps(rec, indent=1))
@@ -367,8 +395,32 @@ def cmd_discover(args):
         for s in d["variants"]:
             gl["variants"].setdefault(vr.norm_variant(s), {"description": None})
     (ROOT / vr.VARIANTS).write_text(json.dumps(gl, indent=2) + "\n")
-    (ROOT / "data" / "vrprep" / "references.json").write_text(json.dumps(
-        [{"id": k, "url": u} for k, u in sorted(refs.items())], indent=1) + "\n")
+    # full citation text of every reference linked from a dataset (authors, title, year, DOI) for attribution
+    ref_urls = {}
+    for d in datasets:
+        for r in d["references"]:
+            ref_urls.setdefault(r["url"], r)
+    ref_records = []
+    for u, r in sorted(ref_urls.items()):
+        if "doi.org/" in u and not ITEM_RE.search(urllib.parse.urlparse(u).path):
+            ref_records.append({"url": u, "doi": r.get("doi"), "title": r["text"], "text": r["text"]})
+            continue
+        try:
+            st, html = get(u)
+            if st != 200 and args.render:
+                html, st = render(u, dbg, "reference"), 200
+            if st == 200:
+                tp = TextParser()
+                tp.feed(html)
+                body = " ".join(tp.text)
+                cites = [c for c in tp.text if re.search(r"\b(19|20)\d\d\b", c) and len(c) > 25]   # a text block that looks like a citation
+                doi = DOI_RE.search(html)
+                ref_records.append({"url": u, "doi": doi.group(0).rstrip(".,;)") if doi else None,
+                                    "title": tp.h1 or r["text"], "text": (cites[0] if cites else (tp.h1 or r["text"]))[:400]})
+        except acq.AcquisitionError:
+            pass
+        time.sleep(args.delay)
+    (ROOT / "data" / "vrprep" / "references.json").write_text(json.dumps(ref_records, indent=1) + "\n")
     by_lic = {}
     for d in datasets:
         by_lic[d["licence_class"]] = by_lic.get(d["licence_class"], 0) + 1
@@ -397,7 +449,9 @@ def select(args):
     want_d = set(args.dataset.split(",")) if args.dataset else None
     out = []
     for d in cat["datasets"]:
-        if d.get("status") == "local" and not args.redownload:
+        if d.get("visibility") == "private":              # VRP-REP: private datasets are only for their owner's private link
+            continue
+        if d.get("status") in ("local", "local_partial") and not args.redownload:
             continue
         if want_d and d["vrprep_id"] not in want_d:
             continue
@@ -418,6 +472,9 @@ def gate(d, args):
         return True, "licence verified (open)"
     if c == "noncommercial":
         return (True, "non-commercial licence accepted by flag") if args.allow_noncommercial else (False, "non-commercial licence: needs --allow-noncommercial")
+    if getattr(args, "licence_policy", "strict") in ("public-visibility", "store-unreviewed") and d.get("visibility", "unknown") != "private":
+        return True, ("stored under policy public-visibility: public VRP-REP dataset (FAQ: public datasets may be viewed and "
+                      "downloaded by any visitor); no explicit licence verified - attribution required")
     return False, "licence unclear: manual review"
 
 
@@ -502,7 +559,7 @@ class BrowserSession:
                     if not data:
                         raise DownloadFailure("browser download was empty")
                     return {"url": f"{item_url}#browser-download", "sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data),
-                            "via": "browser", "path": target}
+                            "via": "browser", "path": target, "page_html": page.content()}
                 except DownloadFailure:
                     raise
                 except Exception:  # noqa: BLE001  (this control did not start a download; try the next one)
@@ -550,6 +607,15 @@ def fetch_archives(d, stage, args, holder):
     raise DownloadFailure("all download attempts failed", attempts)
 
 
+def enrich_references(refs):
+    """Attach the full citation text (collected from VRP-REP's reference pages) to a dataset's reference links."""
+    try:
+        idx = {r["url"]: r for r in json.loads((ROOT / "data" / "vrprep" / "references.json").read_text())}
+    except Exception:  # noqa: BLE001
+        idx = {}
+    return [{**r, **{k: v for k, v in idx.get(r["url"], {}).items() if v}} for r in refs]
+
+
 def process_dataset(d, args, fetch, cat, stage_root):
     """Fetch (via ``fetch``), extract safely, validate XML, apply the licence gate and store by variant."""
     vid = d["vrprep_id"]
@@ -576,16 +642,41 @@ def process_dataset(d, args, fetch, cat, stage_root):
         rec["files"] = len(valid)
         if not valid:
             raise acq.AcquisitionError("no valid data files in the archive(s)")
+        for a in archives:                                   # the browser saw the rendered page: learn its licence / variants
+            if a.get("page_html"):
+                d = merge_records(d, parse_dataset_page(a["page_html"], d["item_url"])) | {"vrprep_id": vid, "title": d["title"]}
+                for c in cat.get("datasets", []):
+                    if c["vrprep_id"] == vid:
+                        c.update({k: d[k] for k in ("licence_text", "licence_class", "variants", "references")})
+                rec["variants"] = d["variants"]
         ok, why = gate(d, args)
         rec["gate"] = why
         if not ok:
             rec["status"] = "staged_licence_review"
             return rec
+        # size policy: skip individual large files and cap a dataset; defer datasets that would exceed the run budget
+        max_file, max_ds = int(args.max_file_mb * 1048576), int(args.max_dataset_mb * 1048576)
+        kept, skipped, total = [], [], 0
+        for p in sorted(valid, key=lambda q: (q.stat().st_size, q.name)):      # small files first: only the biggest get dropped
+            size, name = p.stat().st_size, p.relative_to(stage / "downloads").as_posix()
+            if size > max_file:
+                skipped.append({"name": name, "bytes": size, "reason": f"larger than --max-file-mb {args.max_file_mb}"})
+            elif total + size > max_ds:
+                skipped.append({"name": name, "bytes": size, "reason": f"dataset would exceed --max-dataset-mb {args.max_dataset_mb}"})
+            else:
+                kept.append(p)
+                total += size
+        budget = getattr(args, "_budget", None)
+        if budget is not None and total > budget["left"]:
+            rec["status"], rec["error"] = "deferred", f"run size budget reached ({args.max_run_mb} MB); re-run to continue"
+            return rec
+        if not kept:
+            raise acq.AcquisitionError("every file exceeds the size limits")
         variant = (d["variants"] or ["UNCLASSIFIED"])[0]
         folder = ROOT / vr.dataset_folder(vid, d["title"], variant)
         if folder.exists():
             shutil.rmtree(folder)
-        for p in valid:
+        for p in kept:
             rel = p.relative_to(stage / "downloads")
             parts = [x for x in rel.parts[:-1] if not x.endswith("_contents")] + [rel.parts[-1]]   # drop extraction wrappers
             dest = folder / Path(*[acq.safe_name(x) if i < len(parts) - 1 else x for i, x in enumerate(parts)])
@@ -593,16 +684,22 @@ def process_dataset(d, args, fetch, cat, stage_root):
                 dest = dest.with_name(f"{dest.stem}__{len(list(dest.parent.glob(dest.stem + '*')))}{dest.suffix}")
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(p, dest)
+        if budget is not None:
+            budget["left"] -= total
         (folder / "SOURCE.json").write_text(json.dumps({
             "vrprep_id": vid, "title": d["title"], "variants": d["variants"], "primary_variant": variant,
             "item_url": d["item_url"], "download_urls": d.get("download_urls", []),
             "archives": [{"url": a["url"], "sha256": a["sha256"], "bytes": a["bytes"], "via": a.get("via", "http")} for a in archives],
             "retrieved_utc": datetime.now(timezone.utc).isoformat(), "licence_text": d.get("licence_text", ""),
-            "licence_class": d.get("licence_class", "unknown"), "licence_gate": why, "references": d.get("references", [])}, indent=2) + "\n")
-        rec["status"], rec["folder"] = "stored", folder.relative_to(ROOT).as_posix()
+            "licence_class": d.get("licence_class", "unknown"), "licence_gate": why, "references": enrich_references(d.get("references", [])),
+            "complete": not skipped, "files_stored": len(kept), "bytes_stored": total, "skipped_files": skipped,
+            "visibility": d.get("visibility", "unknown"), "owner": d.get("owner"), "alias": d.get("alias", d["title"]),
+            "cite_as": f"VRP-REP:{vid}", "platform_citation": PLATFORM_CITATION}, indent=2) + "\n")
+        rec["status"] = "stored" if not skipped else "stored_partial"
+        rec["folder"], rec["files"], rec["bytes"], rec["skipped_files"] = folder.relative_to(ROOT).as_posix(), len(kept), total, len(skipped)
         for c in cat.get("datasets", []):
             if c["vrprep_id"] == vid:
-                c["status"], c["local_folder"] = "local", rec["folder"]
+                c["status"], c["local_folder"] = ("local" if not skipped else "local_partial"), rec["folder"]
     except DownloadFailure as e:
         rec["error"], rec["attempts"] = f"DownloadFailure: {e}", e.attempts
     except (acq.AcquisitionError, OSError) as e:
@@ -614,19 +711,33 @@ def finish_batch(args, results, selected, cat, stage_root, catalogue_updated):
     if cat:
         (ROOT / vr.CATALOGUE).write_text(json.dumps(cat, indent=1) + "\n")
     vr.write_inventory(ROOT)
-    stored = [r for r in results if r["status"] == "stored"]
+    stored = [r for r in results if r["status"] in ("stored", "stored_partial")]
     count = lambda st: sum(r["status"] == st for r in results)  # noqa: E731
-    lines = ["# VRP-REP download report", "", f"Selected: {len(selected)}  stored: {len(stored)}  "
-             f"staged for licence review: {count('staged_licence_review')}  failed: {count('failed')}  "
+    if stored:
+        vr.write_licence_review(ROOT)
+        (ROOT / vr.RAW_SUBDIR / "NOTICE.md").write_text(NOTICE)
+        vr.write_citations(ROOT)
+    mb = sum(r.get("bytes", 0) for r in stored) / 1048576
+    lines = ["# VRP-REP download report", "", f"Selected: {len(selected)}  stored: {len(stored)} ({mb:.1f} MB; "
+             f"{count('stored_partial')} partial)  staged for licence review: {count('staged_licence_review')}  "
+             f"deferred by size budget: {count('deferred')}  failed: {count('failed')}  "
              f"skipped after repeated failures: {count('skipped')}", ""]
-    if results and not stored:
+    if results and not stored and count("failed"):
         lines += ["**Nothing was stored.** See `acquisition-staging/vrprep/results.json`: every dataset lists its download attempts "
                   "(URL, HTTP status, WWW-Authenticate / Location / Content-Type headers, body snippet). HTTP 401 means the site "
                   "wants credentials; do not work around a login - download the archives in a browser and use `ingest` mode.", ""]
+    elif results and not stored and count("staged_licence_review"):
+        lines += [f"**Nothing was stored: {count('staged_licence_review')} dataset(s) were downloaded and validated but held back by the "
+                  "licence gate.** Re-run with `--licence-policy public-visibility` to keep datasets VRP-REP lists as public.", ""]
+    unverified = sum(1 for r in stored if "no explicit licence verified" in r.get("gate", "") or "NOT verified" in r.get("gate", ""))
+    if unverified:
+        lines += [f"**{unverified} stored dataset(s) have an unverified licence** (policy public-visibility). "
+                  "Review `data/vrprep/LICENCE_REVIEW.csv` before redistributing or using them commercially.", ""]
     lines += ["| dataset | variants | status | files | xml valid/invalid | note |", "|---|---|---|---:|---|---|"]
     for r in results:
         lines.append(f"| {r['vrprep_id']} | {', '.join(r['variants'])} | {r['status']} | {r['files']} | "
-                     f"{r['xml_valid']}/{r['xml_invalid']} | {r.get('gate') or r.get('error', '')} |")
+                     f"{r['xml_valid']}/{r['xml_invalid']} | {(r.get('gate') or r.get('error', ''))[:90]}"
+                     f"{' (' + str(r['skipped_files']) + ' large file(s) skipped)' if r.get('skipped_files') else ''} |")
     text = "\n".join(lines) + "\n"
     Path(args.report).write_text(text)
     print(text)
@@ -643,7 +754,27 @@ def finish_batch(args, results, selected, cat, stage_root, catalogue_updated):
     return 1 if (bad and not stored and not catalogue_updated) else 0
 
 
+PLATFORM_CITATION = ("J.E. Mendoza, C. Gueret, M. Hoskins, H. Lobit, V. Pillac, T. Vidal, D. Vigo. VRP-REP: the vehicle routing "
+                     "community repository. Third meeting of the EURO Working Group on Vehicle Routing and Logistics Optimization "
+                     "(VeRoLog), Oslo, Norway, 2014.")
+NOTICE = """# Notice - data retrieved from VRP-REP
+
+These files were retrieved from https://www.vrp-rep.org/ by `scripts/vrprep_harvest.py`.
+
+* VRP-REP describes itself as an open-data platform. Per its FAQ (https://www.vrp-rep.org/faq.html), public datasets can be viewed
+  and downloaded by any visitor; private datasets are never fetched here.
+* The FAQ does not state a licence for individual datasets. Datasets without an explicit licence are flagged in
+  `data/vrprep/LICENCE_REVIEW.csv`; check the dataset's VRP-REP page before redistributing or using them commercially.
+* **Please give credit.** Cite the platform, the dataset (`VRP-REP:<id>`, owner and alias) and the publication(s) the dataset was
+  proposed in. `data/vrprep/CITATIONS.md` lists all of them; each dataset folder has a `SOURCE.json` with URL, archive SHA-256,
+  owner, references and any files skipped for size. `evrp vrprep cite <vrprep-id>` prints BibTeX.
+* Platform citation: J.E. Mendoza, C. Gueret, M. Hoskins, H. Lobit, V. Pillac, T. Vidal, D. Vigo. VRP-REP: the vehicle routing
+  community repository. Third meeting of the EURO Working Group on Vehicle Routing and Logistics Optimization (VeRoLog), Oslo, 2014.
+"""
+
+
 def cmd_download(args):
+    args._budget = {"left": int(args.max_run_mb * 1048576)}
     catalogue_updated = False
     if vr.load_catalogue(ROOT).get("origin") != "harvested":      # first run: discover automatically
         print("Catalogue is the offline seed (no download URLs) -> running discovery first.\n")
@@ -680,6 +811,7 @@ def cmd_download(args):
 
 
 def cmd_ingest(args):
+    args._budget = {"left": int(args.max_run_mb * 1048576)}
     """Store archives you downloaded yourself (e.g. when the site requires a login): <id>.zip files or any archive with --dataset."""
     if not args.archive:
         raise SystemExit("ingest needs --archive <file-or-directory>")
@@ -725,6 +857,13 @@ def main(argv=None):
     ap.add_argument("--dataset", help="comma-separated VRP-REP ids, e.g. 2014-0001")
     ap.add_argument("--max-datasets", type=int, default=0)
     ap.add_argument("--allow-noncommercial", action="store_true")
+    ap.add_argument("--licence-policy", choices=["strict", "public-visibility", "store-unreviewed"], default="strict",
+                    help="strict: only datasets with an open licence are stored. public-visibility: also store datasets VRP-REP lists as "
+                         "public (its FAQ: public datasets can be viewed and downloaded by any visitor) even if no licence is stated; "
+                         "flagged in SOURCE.json / LICENCE_REVIEW.csv. Private datasets are never fetched. (store-unreviewed = alias)")
+    ap.add_argument("--max-file-mb", type=float, default=10.0, help="skip individual files larger than this")
+    ap.add_argument("--max-dataset-mb", type=float, default=100.0, help="stop adding files to a dataset beyond this")
+    ap.add_argument("--max-run-mb", type=float, default=600.0, help="defer further datasets once a run stored this much")
     ap.add_argument("--redownload", action="store_true")
     ap.add_argument("--abort-after", type=int, default=5, help="stop a batch after this many consecutive failed datasets")
     ap.add_argument("--archive", help="ingest: archive file or directory you downloaded manually")

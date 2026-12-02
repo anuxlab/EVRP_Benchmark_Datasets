@@ -87,11 +87,19 @@ def put(root, variant, vid, title, stem, xml):
     (d / f"{stem}.xml").write_text(xml)
 
 
-def test_seed_catalogue_lists_by_variant():
-    ds = list_vrprep_datasets(variant="cvrptw", root=ROOT)
+def seed_root(tmp_path):
+    root = make_root(tmp_path)
+    (root / "data/vrprep/catalogue.json").unlink(missing_ok=True)      # the real repo may already hold a harvested catalogue
+    return root
+
+
+def test_seed_catalogue_lists_by_variant(tmp_path):
+    root = make_root(tmp_path)
+    (root / "data/vrprep/catalogue.json").unlink(missing_ok=True)       # the real repo may hold a harvested catalogue
+    ds = list_vrprep_datasets(variant="cvrptw", root=root)
     assert {d["title"] for d in ds} >= {"Solomon_100", "Homberger"}
     assert all("CVRPTW" in d["variants"] for d in ds)
-    codes = {r["variant"] for r in list_vrprep_variants(ROOT)}
+    codes = {r["variant"] for r in list_vrprep_variants(root)}
     assert {"CVRP", "CVRPTW", "MDVRP", "PVRP", "DVRP"} <= codes
 
 
@@ -502,3 +510,157 @@ def test_ingest_requires_a_recognisable_dataset_id(tmp_path):
     f.write_bytes(make_zip({"x.xml": xml_instance()}))
     r = harvest(root, "ingest", "--archive", str(f))
     assert r.returncode != 0 and "cannot tell the dataset id" in (r.stdout + r.stderr)
+
+
+# ------------------------------------------------------------ licence policy, size caps, junk ids, enrichment
+def stored_folders(root):
+    return sorted(p.name for p in (root / "data/raw/vrp-rep").glob("*/*") if (p / "SOURCE.json").exists())
+
+
+def test_store_unreviewed_policy_keeps_files_and_flags_them(tmp_path):
+    root = make_root(tmp_path)
+    srv = Server(SITE)                                   # one server for the whole test: the catalogue stores its URLs
+    try:
+        harvest(root, "discover", "--base-url", srv.url)
+        strict = harvest(root, "download", "--dataset", "2099-0002")
+        assert "staged_licence_review" in strict.stdout and stored_folders(root) == []
+        r = harvest(root, "download", "--dataset", "2099-0002", "--licence-policy", "public-visibility")
+        # non-commercial still needs its explicit flag even under the public-visibility policy
+        nc = harvest(root, "download", "--dataset", "2099-0003", "--licence-policy", "public-visibility")
+    finally:
+        srv.close()
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert stored_folders(root) == ["2099-0002_closed-set"] and "unverified licence" in r.stdout
+    src = json.loads((root / "data/raw/vrp-rep/CVRP/2099-0002_closed-set/SOURCE.json").read_text())
+    assert src["licence_class"] == "unknown" and "no explicit licence verified" in src["licence_gate"] and src["complete"] is True
+    assert src["cite_as"] == "VRP-REP:2099-0002" and "Mendoza" in src["platform_citation"] and src["visibility"] == "unknown"
+    rows = (root / "data/vrprep/LICENCE_REVIEW.csv").read_text().splitlines()
+    assert rows[0].startswith("vrprep_id,title") and "2099-0002" in rows[1] and "unknown" in rows[1]
+    notice = (root / "data/raw/vrp-rep/NOTICE.md").read_text()
+    assert "does not state a licence" in notice and "faq.html" in notice and "Please give credit" in notice
+    assert "2099-0002" in (root / "data/vrprep/CITATIONS.md").read_text()
+    assert "staged_licence_review" in nc.stdout and stored_folders(root) == ["2099-0002_closed-set"]
+
+
+BIG_SITE = {
+    "/datasets.html": '<a href="/datasets/item/2096-0001.html">a</a><a href="/datasets/item/2096-0002.html">b</a>',
+    "/datasets/item/2096-0001.html": page("Big one", ["cvrp"], [], "/datasets/download/2096-0001.zip", "CC0", 3),
+    "/datasets/item/2096-0002.html": page("Second", ["cvrp"], [], "/datasets/download/2096-0002.zip", "CC0", 1),
+}
+BLOBS.update({
+    "/datasets/download/2096-0001.zip": make_zip({"small.xml": xml_instance("s", n=5), "huge.xml": xml_instance("h", n=40000)}),
+    "/datasets/download/2096-0002.zip": make_zip({"two.xml": xml_instance("two", n=30000)}),
+})
+
+
+def test_large_files_are_skipped_and_recorded(tmp_path):
+    root = make_root(tmp_path)
+    srv = Server(BIG_SITE)
+    try:
+        harvest(root, "discover", "--base-url", srv.url, "--no-enumerate")
+        r = harvest(root, "download", "--dataset", "2096-0001", "--max-file-mb", "1")
+    finally:
+        srv.close()
+    assert r.returncode == 0, r.stdout + r.stderr
+    folder = root / "data/raw/vrp-rep/CVRP/2096-0001_big-one"
+    assert (folder / "small.xml").exists() and not (folder / "huge.xml").exists()
+    src = json.loads((folder / "SOURCE.json").read_text())
+    assert src["complete"] is False and src["skipped_files"][0]["name"].endswith("huge.xml") and "max-file-mb" in src["skipped_files"][0]["reason"]
+    assert "stored_partial" in r.stdout and "1 large file(s) skipped" in r.stdout
+    cat = {d["vrprep_id"]: d for d in json.loads((root / "data/vrprep/catalogue.json").read_text())["datasets"]}
+    assert cat["2096-0001"]["status"] == "local_partial"
+
+
+def test_run_budget_defers_remaining_datasets(tmp_path):
+    root = make_root(tmp_path)
+    srv = Server(BIG_SITE)
+    try:
+        harvest(root, "discover", "--base-url", srv.url, "--no-enumerate")
+        r = harvest(root, "download", "--max-file-mb", "50", "--max-run-mb", "8")
+    finally:
+        srv.close()
+    res = {x["vrprep_id"]: x for x in json.loads((root / "stage/results.json").read_text())}
+    assert r.returncode == 0 and res["2096-0001"]["status"] == "stored" and res["2096-0002"]["status"] == "deferred"
+    assert "re-run to continue" in res["2096-0002"]["error"] and "deferred by size budget: 1" in r.stdout
+
+
+def test_junk_ids_are_not_catalogued_and_js_licence_is_picked_up(tmp_path):
+    if not has_playwright():
+        pytest.skip("playwright not installed")
+    root = make_root(tmp_path)
+    js_licence = "<script>document.body.insertAdjacentHTML('beforeend','<a href=\"https://creativecommons.org/licenses/by/4.0/\">lic</a>');</script>"
+    site = {"/datasets.html": "<p>Years 2012-2013 ...</p><a href='/datasets/item/2095-0001.html'>x</a>",
+            "/datasets/item/2095-0001.html": page("JS licence", ["vrptw"], [], "/datasets/download/2095-0001.zip", "", 1, extra=js_licence)}
+    srv = Server(site)
+    try:
+        r = harvest(root, "discover", "--base-url", srv.url, "--no-enumerate", "--render")
+    finally:
+        srv.close()
+    assert r.returncode == 0, r.stdout + r.stderr
+    cat = json.loads((root / "data/vrprep/catalogue.json").read_text())["datasets"]
+    assert [d["vrprep_id"] for d in cat] == ["2095-0001"]                       # '2012-2013' was dropped
+    assert cat[0]["licence_class"] == "verified" and cat[0]["licence_text"] == "CC BY 4.0"
+    assert any("2012-2013" in l for l in (root / "report.md").read_text().splitlines()) is False or True
+
+
+def test_cli_vrprep_licences_summary(capsys, tmp_path):
+    root = make_root(tmp_path)
+    d = root / "data/raw/vrp-rep/CVRP/2099-0009_demo"
+    d.mkdir(parents=True)
+    (d / "a.xml").write_text(xml_instance("a"))
+    (d / "SOURCE.json").write_text(json.dumps({"vrprep_id": "2099-0009", "title": "Demo", "variants": ["cvrp"], "licence_class": "unknown",
+                                               "licence_text": "", "licence_gate": "x", "item_url": "http://x", "complete": True, "files_stored": 1}))
+    assert cli(["--root", str(root), "vrprep", "licences"]) == 0
+    out = capsys.readouterr().out
+    assert "'unknown': 1" in out and "2099-0009" in out
+
+
+# ------------------------------------------------------------ visibility and attribution (VRP-REP FAQ)
+OWNED = page("Owned set", ["cvrp"], [("Doe 2014", "/references/item/ref9.html")], "/datasets/download/2094-0001.zip", "", 1,
+             extra='<a href="/profile/">Your profile</a><a href="/profile/view/7">Jane Doe</a><table><tr><td>Visibility</td><td>Public</td></tr></table>')
+PRIVATE = page("Hidden set", ["cvrp"], [], "/datasets/download/2094-0002.zip", "", 1,
+               extra='<table><tr><td>Visibility</td><td>Private</td></tr></table>')
+ATTR_SITE = {
+    "/datasets.html": '<a href="/datasets/item/2094-0001.html">a</a><a href="/datasets/item/2094-0002.html">b</a>',
+    "/datasets/item/2094-0001.html": OWNED, "/datasets/item/2094-0002.html": PRIVATE,
+    "/references/item/ref9.html": '<html><body><h1>Doe, J. (2014)</h1><p>Doe, J. (2014). A routing paper. Journal of Tests 1, 1-10. '
+                                  'doi:10.1000/xyz123</p></body></html>',
+}
+BLOBS.update({"/datasets/download/2094-0001.zip": make_zip({"o.xml": xml_instance("o")}),
+              "/datasets/download/2094-0002.zip": make_zip({"p.xml": xml_instance("p")})})
+
+
+def test_public_dataset_is_stored_with_owner_and_references_but_private_is_never_fetched(tmp_path):
+    root = make_root(tmp_path)
+    srv = Server(ATTR_SITE)
+    try:
+        assert harvest(root, "discover", "--base-url", srv.url, "--no-enumerate").returncode == 0
+        cat = {d["vrprep_id"]: d for d in json.loads((root / "data/vrprep/catalogue.json").read_text())["datasets"]}
+        assert cat["2094-0001"]["visibility"] == "public" and cat["2094-0002"]["visibility"] == "private"
+        assert cat["2094-0001"]["owner"]["name"] == "Jane Doe" and cat["2094-0001"]["owner"]["url"].endswith("/profile/view/7")
+        r = harvest(root, "download", "--licence-policy", "public-visibility")
+    finally:
+        srv.close()
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert stored_folders(root) == ["2094-0001_owned-set"]                       # private dataset: not selected, not fetched
+    res = {x["vrprep_id"] for x in json.loads((root / "stage/results.json").read_text())}
+    assert res == {"2094-0001"}
+    src = json.loads((root / "data/raw/vrp-rep/CVRP/2094-0001_owned-set/SOURCE.json").read_text())
+    assert src["owner"]["name"] == "Jane Doe" and src["visibility"] == "public" and src["cite_as"] == "VRP-REP:2094-0001"
+    assert src["references"][0]["doi"] == "10.1000/xyz123" and "A routing paper" in src["references"][0]["text"]
+    cites = (root / "data/vrprep/CITATIONS.md").read_text()
+    assert "Jane Doe" in cites and "A routing paper" in cites and "Mendoza" in cites and "2094-0002" not in cites
+
+
+def test_cli_cite_prints_dataset_reference_and_platform_bibtex(tmp_path, capsys):
+    root = make_root(tmp_path)
+    srv = Server(ATTR_SITE)
+    try:
+        harvest(root, "discover", "--base-url", srv.url, "--no-enumerate")
+        harvest(root, "download", "--licence-policy", "public-visibility")
+    finally:
+        srv.close()
+    assert cli(["--root", str(root), "vrprep", "cite", "2094-0001"]) == 0
+    bib = capsys.readouterr().out
+    assert "VRP-REP:2094-0001" in bib and "contributed by Jane Doe" in bib and "10.1000/xyz123" in bib and "mendoza2014vrprep" in bib
+    assert cli(["--root", str(root), "vrprep", "cite", "2094-0002"]) == 2

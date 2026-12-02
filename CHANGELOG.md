@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.7.0 — 2026-12-02
+
+Based on the first full live run: browser downloads worked for 94 of 95 VRP-REP datasets and the XML validated, but every dataset was held back because no licence was detected, so only the catalogue JSON reached the repository.
+
+- **Files are now stored.** New default `--licence-policy public-visibility`: datasets VRP-REP lists as public are fetched and stored (its FAQ: public datasets can be viewed and downloaded by any visitor). Datasets marked *private* are never fetched. `strict` keeps the old behaviour (open licence required). Licence status found on each page is still recorded in `SOURCE.json` and `data/vrprep/LICENCE_REVIEW.csv`.
+- **Size limits instead of all-or-nothing:** `--max-file-mb` (default 10) skips individual large files, `--max-dataset-mb` (100) caps a dataset, `--max-run-mb` (600) defers further datasets so a PR stays reviewable; skipped files are listed in `SOURCE.json` (`skipped_files`, `complete`) and the dataset is marked `stored_partial`. Re-run to continue with deferred datasets.
+- Licence, variants and references are read from the rendered page when the static page lacks them; non-dataset ids such as `2012-2013` (found in page text) are no longer catalogued.
+- Attribution files are generated automatically (`NOTICE.md`, `data/vrprep/CITATIONS.md`, `evrp vrprep cite <id>`); curating citations is left for later.
+- **Fix: PR validation failed** (`runner-logs/install.txt: No such file or directory`) because the workflow created its log folders before checkout wiped the workspace; the order is fixed.
+- Workflow: one-click inputs (`licence_policy`, `max_file_mb`, `max_run_mb`), Playwright installed without the slow font packages.
+- Tests: 73 in the supplied snapshot; one test that read the real repo catalogue now uses a temporary root so it stays valid after the harvested catalogue is merged.
+
+
 ## 0.6.3 — 2026-12-01
 
 Result of the first successful live discovery (95 datasets found, item pages reachable) and the first download attempt (all 94 requests answered HTTP 401).

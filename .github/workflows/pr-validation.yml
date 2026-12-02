@@ -14,11 +14,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - name: Create report directories
-        run: mkdir -p reports runner-logs
-
       - name: Checkout
         uses: actions/checkout@v5
+
+      - name: Create report directories
+        run: mkdir -p reports runner-logs
 
       - name: Set up Python
         uses: actions/setup-python@v6

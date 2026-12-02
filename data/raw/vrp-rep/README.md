@@ -18,4 +18,4 @@ evrp by-variant VRPTW            # list local instances of a variant
 evrp vrprep instances --variant CVRP --valid-only
 ```
 
-This folder is empty until the first licence-cleared download is merged.
+Run the workflow with `mode=download` (render on). Public datasets are stored; files above 10 MB are skipped and listed in each `SOURCE.json`. See `NOTICE.md` once data has been stored.

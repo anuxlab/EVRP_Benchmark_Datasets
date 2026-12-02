@@ -328,3 +328,84 @@ def write_inventory(root=None):
         w.writeheader()
         w.writerows(rows)
     return out
+
+
+def licence_rows(root=None) -> list:
+    """One row per stored VRP-REP dataset, read from its SOURCE.json."""
+    root = repo_root(root)
+    rows = []
+    for f in sorted((root / RAW_SUBDIR).glob("*/*/SOURCE.json")):
+        s = json.loads(f.read_text())
+        rows.append({"vrprep_id": s["vrprep_id"], "title": s["title"], "variants": "|".join(s.get("variants", [])),
+                     "licence_class": s.get("licence_class", "unknown"), "licence_text": " ".join((s.get("licence_text") or "").split()),
+                     "licence_gate": s.get("licence_gate", ""), "complete": s.get("complete", True),
+                     "files_stored": s.get("files_stored"), "item_url": s.get("item_url")})
+    return rows
+
+
+def write_licence_review(root=None):
+    root = repo_root(root)
+    rows = licence_rows(root)
+    out = root / "data" / "vrprep" / "LICENCE_REVIEW.csv"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with out.open("w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=["vrprep_id", "title", "variants", "licence_class", "licence_text", "licence_gate",
+                                          "complete", "files_stored", "item_url"], lineterminator="\n")
+        w.writeheader()
+        w.writerows(rows)
+    return out
+
+
+PLATFORM_BIBTEX = (
+    "@inproceedings{mendoza2014vrprep,\n"
+    "  author = {Mendoza, J. E. and Gu{\\'e}ret, C. and Hoskins, M. and Lobit, H. and Pillac, V. and Vidal, T. and Vigo, D.},\n"
+    "  title = {{VRP-REP}: the vehicle routing community repository},\n"
+    "  booktitle = {Third meeting of the EURO Working Group on Vehicle Routing and Logistics Optimization (VeRoLog)},\n"
+    "  address = {Oslo, Norway},\n  year = {2014}\n}\n")
+
+
+def citation_entries(root=None) -> list:
+    """Attribution data for every stored dataset (from SOURCE.json)."""
+    root = repo_root(root)
+    out = []
+    for f in sorted((root / RAW_SUBDIR).glob("*/*/SOURCE.json")):
+        out.append(json.loads(f.read_text()) | {"_folder": f.parent.relative_to(root).as_posix()})
+    return out
+
+
+def bibtex_for_dataset(src: dict) -> str:
+    vid = src["vrprep_id"]
+    owner = (src.get("owner") or {}).get("name")
+    note = f"VRP-REP dataset {vid}" + (f"; contributed by {owner}" if owner else "") + f"; retrieved {src.get('retrieved_utc', '')[:10]}"
+    parts = [f"@misc{{vrprep{vid.replace('-', '')},\n  title = {{{src.get('alias') or src['title']}}},\n  howpublished = {{VRP-REP:{vid}}},\n"
+             f"  note = {{{note}}},\n  url = {{{src['item_url']}}}\n}}\n"]
+    for i, r in enumerate(src.get("references", [])):
+        fields = [f"  title = {{{r.get('title') or r['text']}}}", f"  note = {{{' '.join((r.get('text') or '').split())}}}"]
+        if r.get("doi"):
+            fields.append(f"  doi = {{{r['doi']}}}")
+        fields.append(f"  url = {{{r['url']}}}")
+        parts.append(f"@misc{{vrprep{vid.replace('-', '')}ref{i + 1},\n" + ",\n".join(fields) + "\n}\n")
+    return "\n".join(parts) + "\n" + PLATFORM_BIBTEX
+
+
+def write_citations(root=None):
+    """data/vrprep/CITATIONS.md: how to credit the platform, each dataset's owner and its publications."""
+    root = repo_root(root)
+    L = ["# Citations for the VRP-REP datasets stored here", "",
+         "VRP-REP asks users to credit the platform and the people who contributed the data. Cite **all three levels**:", "",
+         "1. **The platform** - J.E. Mendoza, C. Guéret, M. Hoskins, H. Lobit, V. Pillac, T. Vidal, D. Vigo. *VRP-REP: the vehicle routing "
+         "community repository.* Third meeting of the EURO Working Group on Vehicle Routing and Logistics Optimization (VeRoLog), Oslo, 2014.",
+         "2. **The dataset** - by its permanent id, e.g. *VRP-REP:2014-0001*, and its owner/alias as listed below.",
+         "3. **The publication(s)** the dataset was proposed in (listed per dataset).", "",
+         "Source: https://www.vrp-rep.org/faq.html. Machine-readable details: `SOURCE.json` in each dataset folder; BibTeX: `evrp vrprep cite <id>`.", "",
+         "| VRP-REP-ID | Alias | Variants | Owner | Publications | Licence status |", "|---|---|---|---|---|---|"]
+    for s in citation_entries(root):
+        refs = "<br>".join((f"[{(r.get('text') or r.get('title') or '')[:160]}]({r['url']})" + (f" ([doi](https://doi.org/{r['doi']}))" if r.get("doi") else ""))
+                           for r in s.get("references", [])) or "see dataset page"
+        o = s.get("owner")
+        owner = f"[{o['name']}]({o['url']})" if o else "see dataset page"
+        L.append(f"| [{s['vrprep_id']}]({s['item_url']}) | {s.get('alias') or s['title']} | {', '.join(s.get('variants', []))} | {owner} | {refs} | {s.get('licence_class', 'unknown')} |")
+    out = root / "data" / "vrprep" / "CITATIONS.md"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text("\n".join(L) + "\n")
+    return out

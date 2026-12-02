@@ -1,0 +1,46 @@
+{
+  "vrprep_id": "2019-0001",
+  "title": "Dataset",
+  "variants": [
+    "vrptw",
+    "g-vrp",
+    "pdptw-ev"
+  ],
+  "primary_variant": "vrptw",
+  "item_url": "https://www.vrp-rep.org/datasets/item/2019-0001.html",
+  "download_urls": [
+    "https://www.vrp-rep.org/datasets/download/goeke-2018.zip"
+  ],
+  "archives": [
+    {
+      "url": "https://www.vrp-rep.org/datasets/download/goeke-2018.zip",
+      "sha256": "0d9be8b1215dbd08b133d30ea8aa0ce0f2e2592890fa8a5827581279fedb365d",
+      "bytes": 135299,
+      "via": "http"
+    }
+  ],
+  "retrieved_utc": "2026-12-02T20:57:35.095628+00:00",
+  "licence_text": "Licensed under the Apache License, Version 2",
+  "licence_class": "unknown",
+  "licence_gate": "licence confirmed by the operator (--licence-confirmed)",
+  "references": [
+    {
+      "text": "Goeke 2017 - VRP-REP: the vehicle routing problem repository",
+      "url": "https://www.vrp-rep.org/references/item/goeke-2017.html",
+      "doi": null,
+      "title": "Reference"
+    }
+  ],
+  "complete": true,
+  "files_stored": 93,
+  "bytes_stored": 925635,
+  "skipped_files": [],
+  "visibility": "public",
+  "owner": {
+    "name": "Dominik Goeke",
+    "url": "https://www.vrp-rep.org/users/profile/710"
+  },
+  "alias": "Dataset",
+  "cite_as": "VRP-REP:2019-0001",
+  "platform_citation": "J.E. Mendoza, C. Gueret, M. Hoskins, H. Lobit, V. Pillac, T. Vidal, D. Vigo. VRP-REP: the vehicle routing community repository. Third meeting of the EURO Working Group on Vehicle Routing and Logistics Optimization (VeRoLog), Oslo, Norway, 2014."
+}

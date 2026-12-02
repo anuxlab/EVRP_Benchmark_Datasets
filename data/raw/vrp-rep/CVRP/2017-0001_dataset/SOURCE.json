@@ -1,0 +1,78 @@
+{
+  "vrprep_id": "2017-0001",
+  "title": "Dataset",
+  "variants": [
+    "cvrp",
+    "vrptw",
+    "mdvrp",
+    "acvrp"
+  ],
+  "primary_variant": "cvrp",
+  "item_url": "https://www.vrp-rep.org/datasets/item/2017-0001.html",
+  "download_urls": [
+    "https://www.vrp-rep.org/datasets/download/de-smet-2017-belgium-road-km-road-time-air-50-2750-visits.zip"
+  ],
+  "archives": [
+    {
+      "url": "https://www.vrp-rep.org/datasets/download/de-smet-2017-belgium-road-km-road-time-air-50-2750-visits.zip",
+      "sha256": "c81de8d05b1bcec8e66ac4e0bc8f69eb4842f1a5999a3cbf3bb50e984674ddb3",
+      "bytes": 202267373,
+      "via": "http"
+    }
+  ],
+  "retrieved_utc": "2026-12-02T20:55:29.081501+00:00",
+  "licence_text": "Licensed under the Apache License, Version 2",
+  "licence_class": "unknown",
+  "licence_gate": "licence confirmed by the operator (--licence-confirmed)",
+  "references": [
+    {
+      "text": "De Smet 2014-2020 - VRP-REP: the vehicle routing problem repository",
+      "url": "https://www.vrp-rep.org/references/item/de-smet-2014-2020.html",
+      "doi": null,
+      "title": "Reference"
+    }
+  ],
+  "complete": false,
+  "files_stored": 45,
+  "bytes_stored": 65645107,
+  "skipped_files": [
+    {
+      "name": "de-smet-2017-belgium-road-km-road-time-air-50-2750-visits_contents/belgium-road-km-n2750-k55.vrp",
+      "bytes": 56528563,
+      "reason": "dataset would exceed --max-dataset-mb 100.0"
+    },
+    {
+      "name": "de-smet-2017-belgium-road-km-road-time-air-50-2750-visits_contents/belgium-road-km-d10-n2750-k55.vrp",
+      "bytes": 56528607,
+      "reason": "dataset would exceed --max-dataset-mb 100.0"
+    },
+    {
+      "name": "de-smet-2017-belgium-road-km-road-time-air-50-2750-visits_contents/belgium-road-time-n2750-k55.vrp",
+      "bytes": 68180647,
+      "reason": "dataset would exceed --max-dataset-mb 100.0"
+    },
+    {
+      "name": "de-smet-2017-belgium-road-km-road-time-air-50-2750-visits_contents/belgium-road-time-d10-n2750-k55.vrp",
+      "bytes": 68180691,
+      "reason": "dataset would exceed --max-dataset-mb 100.0"
+    },
+    {
+      "name": "de-smet-2017-belgium-road-km-road-time-air-50-2750-visits_contents/belgium-road-time-tw-n2750-k55.vrp",
+      "bytes": 68224629,
+      "reason": "dataset would exceed --max-dataset-mb 100.0"
+    },
+    {
+      "name": "de-smet-2017-belgium-road-km-road-time-air-50-2750-visits_contents/belgium-road-time-tw-d10-n2750-k55.vrp",
+      "bytes": 68224651,
+      "reason": "dataset would exceed --max-dataset-mb 100.0"
+    }
+  ],
+  "visibility": "public",
+  "owner": {
+    "name": "Geoffrey De Smet",
+    "url": "https://www.vrp-rep.org/users/profile/36"
+  },
+  "alias": "Dataset",
+  "cite_as": "VRP-REP:2017-0001",
+  "platform_citation": "J.E. Mendoza, C. Gueret, M. Hoskins, H. Lobit, V. Pillac, T. Vidal, D. Vigo. VRP-REP: the vehicle routing community repository. Third meeting of the EURO Working Group on Vehicle Routing and Logistics Optimization (VeRoLog), Oslo, Norway, 2014."
+}

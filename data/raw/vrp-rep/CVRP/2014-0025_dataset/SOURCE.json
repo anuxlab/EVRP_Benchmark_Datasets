@@ -1,0 +1,50 @@
+{
+  "vrprep_id": "2014-0025",
+  "title": "Dataset",
+  "variants": [
+    "cvrp"
+  ],
+  "primary_variant": "cvrp",
+  "item_url": "https://www.vrp-rep.org/datasets/item/2014-0025.html",
+  "download_urls": [
+    "https://www.vrp-rep.org/datasets/download/geoffrey-de-smet-2014-belgium-cvrp.zip"
+  ],
+  "archives": [
+    {
+      "url": "https://www.vrp-rep.org/datasets/download/geoffrey-de-smet-2014-belgium-cvrp.zip",
+      "sha256": "38746f32a0822a1619a5c7b62947c809491ed6e5022a80654ab21a982c93ae11",
+      "bytes": 62531380,
+      "via": "http"
+    }
+  ],
+  "retrieved_utc": "2026-12-02T20:51:02.031746+00:00",
+  "licence_text": "Licensed under the Apache License, Version 2",
+  "licence_class": "unknown",
+  "licence_gate": "licence confirmed by the operator (--licence-confirmed)",
+  "references": [
+    {
+      "text": "De Smet 2014-2020 - VRP-REP: the vehicle routing problem repository",
+      "url": "https://www.vrp-rep.org/references/item/de-smet-2014-2020.html",
+      "doi": null,
+      "title": "Reference"
+    }
+  ],
+  "complete": false,
+  "files_stored": 23,
+  "bytes_stored": 87047887,
+  "skipped_files": [
+    {
+      "name": "geoffrey-de-smet-2014-belgium-cvrp_contents/belgium-road-km-n2750-k55.txt",
+      "bytes": 56528502,
+      "reason": "dataset would exceed --max-dataset-mb 100.0"
+    }
+  ],
+  "visibility": "public",
+  "owner": {
+    "name": "Geoffrey De Smet",
+    "url": "https://www.vrp-rep.org/users/profile/36"
+  },
+  "alias": "Dataset",
+  "cite_as": "VRP-REP:2014-0025",
+  "platform_citation": "J.E. Mendoza, C. Gueret, M. Hoskins, H. Lobit, V. Pillac, T. Vidal, D. Vigo. VRP-REP: the vehicle routing community repository. Third meeting of the EURO Working Group on Vehicle Routing and Logistics Optimization (VeRoLog), Oslo, Norway, 2014."
+}

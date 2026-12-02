@@ -1,0 +1,667 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<instance>
+	<info>
+		<dataset>TWAVRP - Dalmeijer and Spliet (2018)</dataset>
+		<name>TWAVRP</name>
+	</info>
+	<network>
+		<nodes>
+			<node id="0" type="0">
+				<cx>0</cx>
+				<cy>0</cy>
+			</node>
+			<node id="1" type="1">
+				<cx>-38.507331297037808</cx>
+				<cy>-192.71710931449994</cy>
+			</node>
+			<node id="2" type="1">
+				<cx>3.5437511995172883</cx>
+				<cy>59.826410286979012</cy>
+			</node>
+			<node id="3" type="1">
+				<cx>2.4776932562131719</cx>
+				<cy>142.59055717503213</cy>
+			</node>
+			<node id="4" type="1">
+				<cx>19.494440764884644</cx>
+				<cy>143.06593541664347</cy>
+			</node>
+			<node id="5" type="1">
+				<cx>9.1765475269297667</cx>
+				<cy>230.23428510885418</cy>
+			</node>
+			<node id="6" type="1">
+				<cx>47.629824512465802</cx>
+				<cy>14.460581012284649</cy>
+			</node>
+			<node id="7" type="1">
+				<cx>38.985073468175244</cx>
+				<cy>222.12977962201921</cy>
+			</node>
+			<node id="8" type="1">
+				<cx>-164.79389272387786</cx>
+				<cy>-190.95501021526522</cy>
+			</node>
+			<node id="9" type="1">
+				<cx>119.14331203752351</cx>
+				<cy>-58.354585342274305</cy>
+			</node>
+			<node id="10" type="1">
+				<cx>234.48415239550371</cx>
+				<cy>-24.85068876987819</cy>
+			</node>
+			<node id="11" type="1">
+				<cx>-165.52615534305858</cx>
+				<cy>1.9071492142542752</cy>
+			</node>
+			<node id="12" type="1">
+				<cx>53.456843971953219</cx>
+				<cy>-50.823363382752689</cy>
+			</node>
+			<node id="13" type="1">
+				<cx>-188.2683739244325</cx>
+				<cy>-226.56054793696876</cy>
+			</node>
+			<node id="14" type="1">
+				<cx>196.87082336604169</cx>
+				<cy>-192.07168693750708</cy>
+			</node>
+			<node id="15" type="1">
+				<cx>-148.84235868176557</cx>
+				<cy>-93.522364433632418</cy>
+			</node>
+			<node id="16" type="1">
+				<cx>169.62096394022041</cx>
+				<cy>-180.45905671569474</cy>
+			</node>
+			<node id="17" type="1">
+				<cx>24.633779318367033</cx>
+				<cy>19.92900379464453</cy>
+			</node>
+			<node id="18" type="1">
+				<cx>-53.2332234099662</cx>
+				<cy>-190.78585130199133</cy>
+			</node>
+			<node id="19" type="1">
+				<cx>-37.802832567972501</cx>
+				<cy>147.79303008587709</cy>
+			</node>
+			<node id="20" type="1">
+				<cx>-42.543346664189983</cx>
+				<cy>-26.027385041130429</cy>
+			</node>
+			<node id="21" type="1">
+				<cx>57.739613721025933</cx>
+				<cy>-70.312190717231573</cy>
+			</node>
+			<node id="22" type="1">
+				<cx>-236.98938451101509</cx>
+				<cy>-80.58547663063996</cy>
+			</node>
+			<node id="23" type="1">
+				<cx>99.894268833982892</cx>
+				<cy>-77.023707249678523</cy>
+			</node>
+			<node id="24" type="1">
+				<cx>-37.44774534713838</cx>
+				<cy>115.74395064532013</cy>
+			</node>
+			<node id="25" type="1">
+				<cx>-191.42150410517189</cx>
+				<cy>-221.21949562394036</cy>
+			</node>
+			<node id="26" type="1">
+				<cx>-36.062951565749444</cx>
+				<cy>-110.02696555109088</cy>
+			</node>
+			<node id="27" type="1">
+				<cx>-223.21001718435903</cx>
+				<cy>9.2411824777914262</cy>
+			</node>
+			<node id="28" type="1">
+				<cx>-183.44609575972245</cx>
+				<cy>-178.53143365519654</cy>
+			</node>
+			<node id="29" type="1">
+				<cx>-77.80544288819911</cx>
+				<cy>-176.07862196214433</cy>
+			</node>
+			<node id="30" type="1">
+				<cx>146.60068224025923</cx>
+				<cy>-82.333587963289375</cy>
+			</node>
+			<node id="31" type="1">
+				<cx>219.38710099523286</cx>
+				<cy>239.0064268787421</cy>
+			</node>
+			<node id="32" type="1">
+				<cx>-18.983448980834055</cx>
+				<cy>-54.827020878357359</cy>
+			</node>
+			<node id="33" type="1">
+				<cx>22.260097447903831</cx>
+				<cy>125.45780692038022</cy>
+			</node>
+			<node id="34" type="1">
+				<cx>69.36091083072165</cx>
+				<cy>248.82833193933044</cy>
+			</node>
+			<node id="35" type="1">
+				<cx>57.774904327362265</cx>
+				<cy>22.81702997759777</cy>
+			</node>
+		</nodes>
+		<euclidean />
+		<ceil />
+	</network>
+	<fleet>
+		<vehicle_profile type="0">
+			<departure_node>0</departure_node>
+			<arrival_node>0</arrival_node>
+			<capacity>30</capacity>
+		</vehicle_profile>
+	</fleet>
+	<requests>
+		<request id="1" type="0" node="1">
+			<tw>
+				<start>1000</start>
+				<end>1600</end>
+			</tw>
+			<uncertain_quantity>
+				<scenario id="0" probability="0.33333333333333331">5</scenario>
+				<scenario id="1" probability="0.33333333333333331">5</scenario>
+				<scenario id="2" probability="0.33333333333333331">5</scenario>
+			</uncertain_quantity>
+			<custom>
+				<endogenous_tw_width>200</endogenous_tw_width>
+			</custom>
+		</request>
+		<request id="2" type="0" node="2">
+			<tw>
+				<start>1000</start>
+				<end>1600</end>
+			</tw>
+			<uncertain_quantity>
+				<scenario id="0" probability="0.33333333333333331">6</scenario>
+				<scenario id="1" probability="0.33333333333333331">4</scenario>
+				<scenario id="2" probability="0.33333333333333331">5</scenario>
+			</uncertain_quantity>
+			<custom>
+				<endogenous_tw_width>200</endogenous_tw_width>
+			</custom>
+		</request>
+		<request id="3" type="0" node="3">
+			<tw>
+				<start>1000</start>
+				<end>1600</end>
+			</tw>
+			<uncertain_quantity>
+				<scenario id="0" probability="0.33333333333333331">5</scenario>
+				<scenario id="1" probability="0.33333333333333331">2</scenario>
+				<scenario id="2" probability="0.33333333333333331">5</scenario>
+			</uncertain_quantity>
+			<custom>
+				<endogenous_tw_width>200</endogenous_tw_width>
+			</custom>
+		</request>
+		<request id="4" type="0" node="4">
+			<tw>
+				<start>1000</start>
+				<end>1600</end>
+			</tw>
+			<uncertain_quantity>
+				<scenario id="0" probability="0.33333333333333331">6</scenario>
+				<scenario id="1" probability="0.33333333333333331">4</scenario>
+				<scenario id="2" probability="0.33333333333333331">4</scenario>
+			</uncertain_quantity>
+			<custom>
+				<endogenous_tw_width>200</endogenous_tw_width>
+			</custom>
+		</request>
+		<request id="5" type="0" node="5">
+			<tw>
+				<start>800</start>
+				<end>1800</end>
+			</tw>
+			<uncertain_quantity>
+				<scenario id="0" probability="0.33333333333333331">6</scenario>
+				<scenario id="1" probability="0.33333333333333331">5</scenario>
+				<scenario id="2" probability="0.33333333333333331">4</scenario>
+			</uncertain_quantity>
+			<custom>
+				<endogenous_tw_width>200</endogenous_tw_width>
+			</custom>
+		</request>
+		<request id="6" type="0" node="6">
+			<tw>
+				<start>800</start>
+				<end>1800</end>
+			</tw>
+			<uncertain_quantity>
+				<scenario id="0" probability="0.33333333333333331">3</scenario>
+				<scenario id="1" probability="0.33333333333333331">3</scenario>
+				<scenario id="2" probability="0.33333333333333331">5</scenario>
+			</uncertain_quantity>
+			<custom>
+				<endogenous_tw_width>200</endogenous_tw_width>
+			</custom>
+		</request>
+		<request id="7" type="0" node="7">
+			<tw>
+				<start>800</start>
+				<end>1800</end>
+			</tw>
+			<uncertain_quantity>
+				<scenario id="0" probability="0.33333333333333331">6</scenario>
+				<scenario id="1" probability="0.33333333333333331">6</scenario>
+				<scenario id="2" probability="0.33333333333333331">6</scenario>
+			</uncertain_quantity>
+			<custom>
+				<endogenous_tw_width>200</endogenous_tw_width>
+			</custom>
+		</request>
+		<request id="8" type="0" node="8">
+			<tw>
+				<start>800</start>
+				<end>1800</end>
+			</tw>
+			<uncertain_quantity>
+				<scenario id="0" probability="0.33333333333333331">5</scenario>
+				<scenario id="1" probability="0.33333333333333331">4</scenario>
+				<scenario id="2" probability="0.33333333333333331">3</scenario>
+			</uncertain_quantity>
+			<custom>
+				<endogenous_tw_width>200</endogenous_tw_width>
+			</custom>
+		</request>
+		<request id="9" type="0" node="9">
+			<tw>
+				<start>800</start>
+				<end>1800</end>
+			</tw>
+			<uncertain_quantity>
+				<scenario id="0" probability="0.33333333333333331">7</scenario>
+				<scenario id="1" probability="0.33333333333333331">7</scenario>
+				<scenario id="2" probability="0.33333333333333331">7</scenario>
+			</uncertain_quantity>
+			<custom>
+				<endogenous_tw_width>200</endogenous_tw_width>
+			</custom>
+		</request>
+		<request id="10" type="0" node="10">
+			<tw>
+				<start>800</start>
+				<end>1800</end>
+			</tw>
+			<uncertain_quantity>
+				<scenario id="0" probability="0.33333333333333331">6</scenario>
+				<scenario id="1" probability="0.33333333333333331">6</scenario>
+				<scenario id="2" probability="0.33333333333333331">5</scenario>
+			</uncertain_quantity>
+			<custom>
+				<endogenous_tw_width>200</endogenous_tw_width>
+			</custom>
+		</request>
+		<request id="11" type="0" node="11">
+			<tw>
+				<start>800</start>
+				<end>1800</end>
+			</tw>
+			<uncertain_quantity>
+				<scenario id="0" probability="0.33333333333333331">6</scenario>
+				<scenario id="1" probability="0.33333333333333331">5</scenario>
+				<scenario id="2" probability="0.33333333333333331">7</scenario>
+			</uncertain_quantity>
+			<custom>
+				<endogenous_tw_width>200</endogenous_tw_width>
+			</custom>
+		</request>
+		<request id="12" type="0" node="12">
+			<tw>
+				<start>800</start>
+				<end>1800</end>
+			</tw>
+			<uncertain_quantity>
+				<scenario id="0" probability="0.33333333333333331">5</scenario>
+				<scenario id="1" probability="0.33333333333333331">7</scenario>
+				<scenario id="2" probability="0.33333333333333331">7</scenario>
+			</uncertain_quantity>
+			<custom>
+				<endogenous_tw_width>200</endogenous_tw_width>
+			</custom>
+		</request>
+		<request id="13" type="0" node="13">
+			<tw>
+				<start>800</start>
+				<end>1800</end>
+			</tw>
+			<uncertain_quantity>
+				<scenario id="0" probability="0.33333333333333331">5</scenario>
+				<scenario id="1" probability="0.33333333333333331">7</scenario>
+				<scenario id="2" probability="0.33333333333333331">7</scenario>
+			</uncertain_quantity>
+			<custom>
+				<endogenous_tw_width>200</endogenous_tw_width>
+			</custom>
+		</request>
+		<request id="14" type="0" node="14">
+			<tw>
+				<start>800</start>
+				<end>1800</end>
+			</tw>
+			<uncertain_quantity>
+				<scenario id="0" probability="0.33333333333333331">6</scenario>
+				<scenario id="1" probability="0.33333333333333331">7</scenario>
+				<scenario id="2" probability="0.33333333333333331">6</scenario>
+			</uncertain_quantity>
+			<custom>
+				<endogenous_tw_width>200</endogenous_tw_width>
+			</custom>
+		</request>
+		<request id="15" type="0" node="15">
+			<tw>
+				<start>800</start>
+				<end>1800</end>
+			</tw>
+			<uncertain_quantity>
+				<scenario id="0" probability="0.33333333333333331">6</scenario>
+				<scenario id="1" probability="0.33333333333333331">6</scenario>
+				<scenario id="2" probability="0.33333333333333331">4</scenario>
+			</uncertain_quantity>
+			<custom>
+				<endogenous_tw_width>200</endogenous_tw_width>
+			</custom>
+		</request>
+		<request id="16" type="0" node="16">
+			<tw>
+				<start>800</start>
+				<end>1800</end>
+			</tw>
+			<uncertain_quantity>
+				<scenario id="0" probability="0.33333333333333331">7</scenario>
+				<scenario id="1" probability="0.33333333333333331">3</scenario>
+				<scenario id="2" probability="0.33333333333333331">3</scenario>
+			</uncertain_quantity>
+			<custom>
+				<endogenous_tw_width>200</endogenous_tw_width>
+			</custom>
+		</request>
+		<request id="17" type="0" node="17">
+			<tw>
+				<start>800</start>
+				<end>1800</end>
+			</tw>
+			<uncertain_quantity>
+				<scenario id="0" probability="0.33333333333333331">7</scenario>
+				<scenario id="1" probability="0.33333333333333331">8</scenario>
+				<scenario id="2" probability="0.33333333333333331">5</scenario>
+			</uncertain_quantity>
+			<custom>
+				<endogenous_tw_width>200</endogenous_tw_width>
+			</custom>
+		</request>
+		<request id="18" type="0" node="18">
+			<tw>
+				<start>800</start>
+				<end>1800</end>
+			</tw>
+			<uncertain_quantity>
+				<scenario id="0" probability="0.33333333333333331">8</scenario>
+				<scenario id="1" probability="0.33333333333333331">7</scenario>
+				<scenario id="2" probability="0.33333333333333331">7</scenario>
+			</uncertain_quantity>
+			<custom>
+				<endogenous_tw_width>200</endogenous_tw_width>
+			</custom>
+		</request>
+		<request id="19" type="0" node="19">
+			<tw>
+				<start>800</start>
+				<end>1800</end>
+			</tw>
+			<uncertain_quantity>
+				<scenario id="0" probability="0.33333333333333331">6</scenario>
+				<scenario id="1" probability="0.33333333333333331">6</scenario>
+				<scenario id="2" probability="0.33333333333333331">6</scenario>
+			</uncertain_quantity>
+			<custom>
+				<endogenous_tw_width>200</endogenous_tw_width>
+			</custom>
+		</request>
+		<request id="20" type="0" node="20">
+			<tw>
+				<start>800</start>
+				<end>1800</end>
+			</tw>
+			<uncertain_quantity>
+				<scenario id="0" probability="0.33333333333333331">5</scenario>
+				<scenario id="1" probability="0.33333333333333331">8</scenario>
+				<scenario id="2" probability="0.33333333333333331">8</scenario>
+			</uncertain_quantity>
+			<custom>
+				<endogenous_tw_width>200</endogenous_tw_width>
+			</custom>
+		</request>
+		<request id="21" type="0" node="21">
+			<tw>
+				<start>800</start>
+				<end>1800</end>
+			</tw>
+			<uncertain_quantity>
+				<scenario id="0" probability="0.33333333333333331">3</scenario>
+				<scenario id="1" probability="0.33333333333333331">2</scenario>
+				<scenario id="2" probability="0.33333333333333331">2</scenario>
+			</uncertain_quantity>
+			<custom>
+				<endogenous_tw_width>200</endogenous_tw_width>
+			</custom>
+		</request>
+		<request id="22" type="0" node="22">
+			<tw>
+				<start>800</start>
+				<end>1800</end>
+			</tw>
+			<uncertain_quantity>
+				<scenario id="0" probability="0.33333333333333331">5</scenario>
+				<scenario id="1" probability="0.33333333333333331">7</scenario>
+				<scenario id="2" probability="0.33333333333333331">4</scenario>
+			</uncertain_quantity>
+			<custom>
+				<endogenous_tw_width>200</endogenous_tw_width>
+			</custom>
+		</request>
+		<request id="23" type="0" node="23">
+			<tw>
+				<start>800</start>
+				<end>1800</end>
+			</tw>
+			<uncertain_quantity>
+				<scenario id="0" probability="0.33333333333333331">5</scenario>
+				<scenario id="1" probability="0.33333333333333331">4</scenario>
+				<scenario id="2" probability="0.33333333333333331">5</scenario>
+			</uncertain_quantity>
+			<custom>
+				<endogenous_tw_width>200</endogenous_tw_width>
+			</custom>
+		</request>
+		<request id="24" type="0" node="24">
+			<tw>
+				<start>800</start>
+				<end>1800</end>
+			</tw>
+			<uncertain_quantity>
+				<scenario id="0" probability="0.33333333333333331">10</scenario>
+				<scenario id="1" probability="0.33333333333333331">7</scenario>
+				<scenario id="2" probability="0.33333333333333331">6</scenario>
+			</uncertain_quantity>
+			<custom>
+				<endogenous_tw_width>200</endogenous_tw_width>
+			</custom>
+		</request>
+		<request id="25" type="0" node="25">
+			<tw>
+				<start>800</start>
+				<end>1800</end>
+			</tw>
+			<uncertain_quantity>
+				<scenario id="0" probability="0.33333333333333331">8</scenario>
+				<scenario id="1" probability="0.33333333333333331">6</scenario>
+				<scenario id="2" probability="0.33333333333333331">6</scenario>
+			</uncertain_quantity>
+			<custom>
+				<endogenous_tw_width>200</endogenous_tw_width>
+			</custom>
+		</request>
+		<request id="26" type="0" node="26">
+			<tw>
+				<start>700</start>
+				<end>2100</end>
+			</tw>
+			<uncertain_quantity>
+				<scenario id="0" probability="0.33333333333333331">4</scenario>
+				<scenario id="1" probability="0.33333333333333331">7</scenario>
+				<scenario id="2" probability="0.33333333333333331">7</scenario>
+			</uncertain_quantity>
+			<custom>
+				<endogenous_tw_width>200</endogenous_tw_width>
+			</custom>
+		</request>
+		<request id="27" type="0" node="27">
+			<tw>
+				<start>700</start>
+				<end>2100</end>
+			</tw>
+			<uncertain_quantity>
+				<scenario id="0" probability="0.33333333333333331">5</scenario>
+				<scenario id="1" probability="0.33333333333333331">5</scenario>
+				<scenario id="2" probability="0.33333333333333331">4</scenario>
+			</uncertain_quantity>
+			<custom>
+				<endogenous_tw_width>200</endogenous_tw_width>
+			</custom>
+		</request>
+		<request id="28" type="0" node="28">
+			<tw>
+				<start>700</start>
+				<end>2100</end>
+			</tw>
+			<uncertain_quantity>
+				<scenario id="0" probability="0.33333333333333331">4</scenario>
+				<scenario id="1" probability="0.33333333333333331">6</scenario>
+				<scenario id="2" probability="0.33333333333333331">7</scenario>
+			</uncertain_quantity>
+			<custom>
+				<endogenous_tw_width>200</endogenous_tw_width>
+			</custom>
+		</request>
+		<request id="29" type="0" node="29">
+			<tw>
+				<start>700</start>
+				<end>2100</end>
+			</tw>
+			<uncertain_quantity>
+				<scenario id="0" probability="0.33333333333333331">8</scenario>
+				<scenario id="1" probability="0.33333333333333331">10</scenario>
+				<scenario id="2" probability="0.33333333333333331">8</scenario>
+			</uncertain_quantity>
+			<custom>
+				<endogenous_tw_width>200</endogenous_tw_width>
+			</custom>
+		</request>
+		<request id="30" type="0" node="30">
+			<tw>
+				<start>700</start>
+				<end>2100</end>
+			</tw>
+			<uncertain_quantity>
+				<scenario id="0" probability="0.33333333333333331">4</scenario>
+				<scenario id="1" probability="0.33333333333333331">3</scenario>
+				<scenario id="2" probability="0.33333333333333331">4</scenario>
+			</uncertain_quantity>
+			<custom>
+				<endogenous_tw_width>200</endogenous_tw_width>
+			</custom>
+		</request>
+		<request id="31" type="0" node="31">
+			<tw>
+				<start>700</start>
+				<end>2100</end>
+			</tw>
+			<uncertain_quantity>
+				<scenario id="0" probability="0.33333333333333331">6</scenario>
+				<scenario id="1" probability="0.33333333333333331">6</scenario>
+				<scenario id="2" probability="0.33333333333333331">6</scenario>
+			</uncertain_quantity>
+			<custom>
+				<endogenous_tw_width>200</endogenous_tw_width>
+			</custom>
+		</request>
+		<request id="32" type="0" node="32">
+			<tw>
+				<start>700</start>
+				<end>2100</end>
+			</tw>
+			<uncertain_quantity>
+				<scenario id="0" probability="0.33333333333333331">5</scenario>
+				<scenario id="1" probability="0.33333333333333331">6</scenario>
+				<scenario id="2" probability="0.33333333333333331">6</scenario>
+			</uncertain_quantity>
+			<custom>
+				<endogenous_tw_width>200</endogenous_tw_width>
+			</custom>
+		</request>
+		<request id="33" type="0" node="33">
+			<tw>
+				<start>700</start>
+				<end>2100</end>
+			</tw>
+			<uncertain_quantity>
+				<scenario id="0" probability="0.33333333333333331">5</scenario>
+				<scenario id="1" probability="0.33333333333333331">4</scenario>
+				<scenario id="2" probability="0.33333333333333331">7</scenario>
+			</uncertain_quantity>
+			<custom>
+				<endogenous_tw_width>200</endogenous_tw_width>
+			</custom>
+		</request>
+		<request id="34" type="0" node="34">
+			<tw>
+				<start>700</start>
+				<end>2100</end>
+			</tw>
+			<uncertain_quantity>
+				<scenario id="0" probability="0.33333333333333331">6</scenario>
+				<scenario id="1" probability="0.33333333333333331">8</scenario>
+				<scenario id="2" probability="0.33333333333333331">7</scenario>
+			</uncertain_quantity>
+			<custom>
+				<endogenous_tw_width>200</endogenous_tw_width>
+			</custom>
+		</request>
+		<request id="35" type="0" node="35">
+			<tw>
+				<start>700</start>
+				<end>2100</end>
+			</tw>
+			<uncertain_quantity>
+				<scenario id="0" probability="0.33333333333333331">6</scenario>
+				<scenario id="1" probability="0.33333333333333331">7</scenario>
+				<scenario id="2" probability="0.33333333333333331">7</scenario>
+			</uncertain_quantity>
+			<custom>
+				<endogenous_tw_width>200</endogenous_tw_width>
+			</custom>
+		</request>
+	</requests>
+	<drivers>
+		<driver_profile type="0">
+			<compatible_with_all_vehicles />
+			<workload_profile>
+				<tw>
+					<start>600</start>
+					<end>2200</end>
+				</tw>
+			</workload_profile>
+		</driver_profile>
+	</drivers>
+</instance>

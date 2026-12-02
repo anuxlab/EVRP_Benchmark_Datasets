@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<instance>
+    <info>
+        <dataset></dataset>
+        <name></name>
+    </info>
+    <network>
+        <nodes>
+            <node type="0" id="1">
+                <cx>-20.0</cx>
+                <cy>0.0</cy>
+            </node>
+            <node type="1" id="2">
+                <cx>16.253338</cx>
+                <cy>-4.50394</cy>
+                <custom>
+                    <speed_factor>0.731018</speed_factor>
+                </custom>
+            </node>
+            <node type="1" id="3">
+                <cx>-10.02271</cx>
+                <cy>45.075464</cy>
+                <custom>
+                    <speed_factor>0.015825</speed_factor>
+                </custom>
+            </node>
+            <node type="1" id="4">
+                <cx>-8.952603</cx>
+                <cy>25.059075</cy>
+                <custom>
+                    <speed_factor>0.172602</speed_factor>
+                </custom>
+            </node>
+            <node type="1" id="5">
+                <cx>-9.692044</cx>
+                <cy>36.23674</cy>
+                <custom>
+                    <speed_factor>0.051966</speed_factor>
+                </custom>
+            </node>
+            <node type="1" id="6">
+                <cx>-8.027931</cx>
+                <cy>27.756518</cy>
+                <custom>
+                    <speed_factor>0.321984</speed_factor>
+                </custom>
+            </node>
+            <node type="1" id="7">
+                <cx>-13.23577</cx>
+                <cy>7.543849</cy>
+                <custom>
+                    <speed_factor>0.512043</speed_factor>
+                </custom>
+            </node>
+            <node type="1" id="8">
+                <cx>14.826551</cx>
+                <cy>16.613973</cy>
+                <custom>
+                    <speed_factor>0.287251</speed_factor>
+                </custom>
+            </node>
+            <node type="1" id="9">
+                <cx>-21.257327</cx>
+                <cy>7.665959</cy>
+                <custom>
+                    <speed_factor>0.118515</speed_factor>
+                </custom>
+            </node>
+            <node type="1" id="10">
+                <cx>19.054173</cx>
+                <cy>-17.106228</cy>
+                <custom>
+                    <speed_factor>0.586897</speed_factor>
+                </custom>
+            </node>
+            <node type="1" id="11">
+                <cx>-21.514785</cx>
+                <cy>44.268044</cy>
+                <custom>
+                    <speed_factor>0.168334</speed_factor>
+                </custom>
+            </node>
+            <node type="0" id="12">
+                <cx>20.0</cx>
+                <cy>0.0</cy>
+            </node>
+        </nodes>
+        <euclidean/>
+        <decimals>6</decimals>
+    </network>
+    <fleet>
+        <vehicle_profile number="3" type="1">
+            <departure_node>1</departure_node>
+            <arrival_node>12</arrival_node>
+            <capacity>6.0</capacity>
+            <speed_factor>2.188219</speed_factor>
+        </vehicle_profile>
+    </fleet>
+    <requests>
+        <request node="2" id="1"/>
+        <request node="3" id="2"/>
+        <request node="4" id="3"/>
+        <request node="5" id="4"/>
+        <request node="6" id="5"/>
+        <request node="7" id="6"/>
+        <request node="8" id="7"/>
+        <request node="9" id="8"/>
+        <request node="10" id="9"/>
+        <request node="11" id="10"/>
+    </requests>
+</instance>

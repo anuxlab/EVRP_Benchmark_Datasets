@@ -1,0 +1,50 @@
+{
+  "vrprep_id": "2024-0001",
+  "title": "Dataset",
+  "variants": [
+    "me-vrsptw"
+  ],
+  "primary_variant": "me-vrsptw",
+  "item_url": "https://www.vrp-rep.org/datasets/item/2024-0001.html",
+  "download_urls": [
+    "https://www.vrp-rep.org/datasets/download/yamin-et-al-2024.zip"
+  ],
+  "archives": [
+    {
+      "url": "https://www.vrp-rep.org/datasets/download/yamin-et-al-2024.zip",
+      "sha256": "bf6f366b914d8f56f46776d70d85bdc8f2517fa3ad3e7affb061b6361b861151",
+      "bytes": 3569695,
+      "via": "http"
+    }
+  ],
+  "retrieved_utc": "2026-12-02T20:59:11.269993+00:00",
+  "licence_text": "Licensed under the Apache License, Version 2",
+  "licence_class": "unknown",
+  "licence_gate": "licence confirmed by the operator (--licence-confirmed)",
+  "references": [
+    {
+      "text": "Yam\u00edn et al. 2024 - VRP-REP: the vehicle routing problem repository",
+      "url": "https://www.vrp-rep.org/references/item/yamin-et-al-2024.html",
+      "doi": null,
+      "title": "Reference"
+    }
+  ],
+  "complete": false,
+  "files_stored": 112,
+  "bytes_stored": 103784397,
+  "skipped_files": [
+    {
+      "name": "yamin-et-al-2024_contents/C104-50.xml",
+      "bytes": 2009655,
+      "reason": "dataset would exceed --max-dataset-mb 100.0"
+    }
+  ],
+  "visibility": "public",
+  "owner": {
+    "name": "Daniel Yam\u00edn",
+    "url": "https://www.vrp-rep.org/users/profile/2328"
+  },
+  "alias": "Dataset",
+  "cite_as": "VRP-REP:2024-0001",
+  "platform_citation": "J.E. Mendoza, C. Gueret, M. Hoskins, H. Lobit, V. Pillac, T. Vidal, D. Vigo. VRP-REP: the vehicle routing community repository. Third meeting of the EURO Working Group on Vehicle Routing and Logistics Optimization (VeRoLog), Oslo, Norway, 2014."
+}

@@ -1,0 +1,96 @@
+{
+  "vrprep_id": "2016-0003",
+  "title": "Dataset",
+  "variants": [
+    "sbvrp"
+  ],
+  "primary_variant": "sbvrp",
+  "item_url": "https://www.vrp-rep.org/datasets/item/2016-0003.html",
+  "download_urls": [
+    "https://www.vrp-rep.org/datasets/download/absi-et-al-2015-set-1.zip"
+  ],
+  "archives": [
+    {
+      "url": "https://www.vrp-rep.org/datasets/download/absi-et-al-2015-set-1.zip",
+      "sha256": "a7ac1c3bfa1882d9859f63a6ad1a767302a5134522387057e5bf9416d4f30c56",
+      "bytes": 41621971,
+      "via": "http"
+    }
+  ],
+  "retrieved_utc": "2026-12-02T20:53:16.327434+00:00",
+  "licence_text": "Licensed under the Apache License, Version 2",
+  "licence_class": "unknown",
+  "licence_gate": "licence confirmed by the operator (--licence-confirmed)",
+  "references": [
+    {
+      "text": "Absi et al. 2015 - VRP-REP: the vehicle routing problem repository",
+      "url": "https://www.vrp-rep.org/references/item/absi-et-al-2015.html",
+      "doi": "10.1007/s10479-015-2098-8",
+      "title": "Reference"
+    },
+    {
+      "text": "Absi et al. 2015 - VRP-REP: the vehicle routing problem repository",
+      "url": "https://www.vrp-rep.org/references/item/absi-et-al-2015.html",
+      "doi": "10.1007/s10479-015-2098-8",
+      "title": "Reference"
+    }
+  ],
+  "complete": false,
+  "files_stored": 12,
+  "bytes_stored": 73372446,
+  "skipped_files": [
+    {
+      "name": "absi-et-al-2015-set-1_contents/C2_large2.xml",
+      "bytes": 37562267,
+      "reason": "dataset would exceed --max-dataset-mb 100.0"
+    },
+    {
+      "name": "absi-et-al-2015-set-1_contents/C5_large1.xml",
+      "bytes": 42397548,
+      "reason": "dataset would exceed --max-dataset-mb 100.0"
+    },
+    {
+      "name": "absi-et-al-2015-set-1_contents/C2_large1.xml",
+      "bytes": 42397801,
+      "reason": "dataset would exceed --max-dataset-mb 100.0"
+    },
+    {
+      "name": "absi-et-al-2015-set-1_contents/C3_large1.xml",
+      "bytes": 46356207,
+      "reason": "dataset would exceed --max-dataset-mb 100.0"
+    },
+    {
+      "name": "absi-et-al-2015-set-1_contents/C1_large1.xml",
+      "bytes": 46356466,
+      "reason": "dataset would exceed --max-dataset-mb 100.0"
+    },
+    {
+      "name": "absi-et-al-2015-set-1_contents/C4_large1.xml",
+      "bytes": 46356639,
+      "reason": "dataset would exceed --max-dataset-mb 100.0"
+    },
+    {
+      "name": "absi-et-al-2015-set-1_contents/C4_large2.xml",
+      "bytes": 46628206,
+      "reason": "dataset would exceed --max-dataset-mb 100.0"
+    },
+    {
+      "name": "absi-et-al-2015-set-1_contents/C3_large2.xml",
+      "bytes": 47060664,
+      "reason": "dataset would exceed --max-dataset-mb 100.0"
+    },
+    {
+      "name": "absi-et-al-2015-set-1_contents/C1_large2.xml",
+      "bytes": 47060852,
+      "reason": "dataset would exceed --max-dataset-mb 100.0"
+    }
+  ],
+  "visibility": "public",
+  "owner": {
+    "name": "Diego Cattaruzza",
+    "url": "https://www.vrp-rep.org/users/profile/130"
+  },
+  "alias": "Dataset",
+  "cite_as": "VRP-REP:2016-0003",
+  "platform_citation": "J.E. Mendoza, C. Gueret, M. Hoskins, H. Lobit, V. Pillac, T. Vidal, D. Vigo. VRP-REP: the vehicle routing community repository. Third meeting of the EURO Working Group on Vehicle Routing and Logistics Optimization (VeRoLog), Oslo, Norway, 2014."
+}

@@ -1,19 +1,15 @@
-"""VRP-REP support: variant-aware catalogue, naming convention, XML reader and local index.
+"""VRP-REP support: flat file naming, XML reader, catalogue and variant listing.
 
-Naming convention (the variant is part of every path and ID)::
+Storage is deliberately simple: every VRP-REP file lives directly in ``data/raw/`` (no sub-folders, no per-dataset
+metadata files) and the file name carries what you need to recognise it::
 
-    data/raw/vrp-rep/<VARIANT>/<vrprep-id>_<dataset-slug>/<instance>.xml
-    instance id : VRPREP/<VARIANT>/<vrprep-id>/<instance-stem>      e.g. VRPREP/VRPTW/2014-0005/C101
-    dataset id  : VRPREP-<vrprep-id>                                  e.g. VRPREP-2014-0005
+    data/raw/VRPREP_<VARIANT>_<vrprep-id>_<original-name>.<ext>        e.g. VRPREP_VRPTW_2014-0012_C101.xml
 
-``<VARIANT>`` is the normalised problem-variant code (upper case, e.g. CVRP, VRPTW, MDVRP). A dataset
-that belongs to several variants is stored once, under its *primary* (first listed) variant; the
-catalogue lists all its variants so it can be found under each.
+Instance id: ``VRPREP/<VARIANT>/<vrprep-id>/<original-name>``. A dataset that belongs to several variants is stored once,
+under its first variant; the catalogue (``data/vrprep/catalogue.json``) lists all of them.
 """
 from __future__ import annotations
 
-import csv
-import hashlib
 import json
 import re
 import xml.etree.ElementTree as ET
@@ -23,10 +19,11 @@ from typing import Optional
 
 from .paths import repo_root
 
-RAW_SUBDIR = Path("data") / "raw" / "vrp-rep"
+RAW = Path("data") / "raw"
 CATALOGUE = Path("data") / "vrprep" / "catalogue.json"
 SEED = Path("data") / "vrprep" / "seed_catalogue.json"
 VARIANTS = Path("data") / "vrprep" / "variants.json"
+FLAT_RE = re.compile(r"^VRPREP_(?P<variant>[A-Z0-9][A-Z0-9\-]*?)_(?P<id>\d{4}-\d{4})_(?P<name>.+)\.(?P<ext>[A-Za-z0-9]+)$")
 
 
 # ---------------------------------------------------------------- naming
@@ -34,20 +31,21 @@ ALIASES = {"EVRPTW": "E-VRPTW"}   # spellings used interchangeably in the litera
 
 
 def norm_variant(label: Optional[str]) -> str:
-    """Normalise a variant label/slug to a folder-safe upper-case code ("vrptw" -> "VRPTW")."""
+    """Normalise a variant label/slug to a file-name-safe upper-case code ("vrptw" -> "VRPTW")."""
     if not label:
         return "UNCLASSIFIED"
     s = re.sub(r"[^A-Za-z0-9]+", "-", label.strip()).strip("-").upper()
     return ALIASES.get(s, s) if s else "UNCLASSIFIED"
 
 
-def slugify(text: str, maxlen: int = 48) -> str:
-    s = re.sub(r"[^a-z0-9]+", "-", (text or "").lower()).strip("-")
-    return s[:maxlen].strip("-") or "dataset"
+def flat_name(variant: str, vrprep_id: str, name: str, ext: str) -> str:
+    return f"VRPREP_{norm_variant(variant)}_{vrprep_id}_{name}.{ext.lstrip('.')}"
 
 
-def dataset_folder(vrprep_id: str, title: str, variant: str) -> Path:
-    return RAW_SUBDIR / norm_variant(variant) / f"{vrprep_id}_{slugify(title)}"
+def parse_flat_name(filename: str):
+    """-> {'variant','id','name','ext'} or None when the file is not a VRP-REP file."""
+    m = FLAT_RE.match(filename)
+    return m.groupdict() if m else None
 
 
 def instance_id(variant: str, vrprep_id: str, stem: str) -> str:
@@ -167,7 +165,7 @@ def read_instance(path) -> VrpRepInstance:
     return inst
 
 
-# ---------------------------------------------------------------- catalogue
+# ---------------------------------------------------------------- catalogue and local files
 def _load(path: Path, default):
     return json.loads(path.read_text()) if path.exists() else default
 
@@ -185,26 +183,30 @@ def load_catalogue(root=None) -> dict:
     return _load(root / SEED, {"datasets": [], "origin": "empty"})
 
 
-def _local_instances(root: Path):
-    base = root / RAW_SUBDIR
-    if not base.exists():
-        return []
+def local_files(root=None) -> list:
+    """Every VRP-REP file in data/raw (top level only), parsed from its name."""
+    base = repo_root(root) / RAW
     out = []
-    for p in sorted(base.glob("*/*/**/*.xml")):
-        rel = p.relative_to(base).parts
-        variant, ds_dir = rel[0], rel[1]
-        vid = ds_dir.split("_", 1)[0]
-        out.append({"variant": variant, "dataset_folder": ds_dir, "vrprep_id": vid, "path": p,
-                    "id": instance_id(variant, vid, p.stem)})
+    if not base.exists():
+        return out
+    for p in sorted(base.iterdir()):
+        info = parse_flat_name(p.name) if p.is_file() else None
+        if info:
+            out.append({**info, "path": p, "variant": info["variant"]})
     return out
 
 
-def sha256_file(path: Path) -> str:
-    h = hashlib.sha256()
-    with path.open("rb") as f:
-        for c in iter(lambda: f.read(1 << 20), b""):
-            h.update(c)
-    return h.hexdigest()
+def local_ids(root=None) -> set:
+    return {f["id"] for f in local_files(root)}
+
+
+def _local_instances(root: Path):
+    out = []
+    for f in local_files(root):
+        if f["ext"].lower() == "xml":
+            out.append({"variant": f["variant"], "vrprep_id": f["id"], "path": f["path"],
+                        "id": instance_id(f["variant"], f["id"], f["name"]), "name": f["name"]})
+    return out
 
 
 @dataclass(frozen=True)
@@ -212,10 +214,8 @@ class VrpRepInstanceInfo:
     id: str
     variant: str
     vrprep_id: str
-    dataset_folder: str
     name: str
     path: str
-    sha256: str
     nodes: int
     requests: int
     time_windows: bool
@@ -226,14 +226,14 @@ class VrpRepInstanceInfo:
 
 def list_vrprep_instances(variant=None, dataset=None, requests=None, time_windows=None,
                           valid_only=False, max_instances=None, root=None) -> list:
-    """List local VRP-REP instances, filtered by variant code, dataset id or parameters."""
+    """List local VRP-REP XML instances, filtered by variant code, dataset id or parameters."""
     root = repo_root(root)
     v = norm_variant(variant) if variant else None
     out = []
     for e in _local_instances(root):
         if v and e["variant"] != v:
             continue
-        if dataset and dataset not in (e["vrprep_id"], f"VRPREP-{e['vrprep_id']}", e["dataset_folder"]):
+        if dataset and dataset not in (e["vrprep_id"], f"VRPREP-{e['vrprep_id']}"):
             continue
         inst = read_instance(e["path"])
         if requests:
@@ -244,8 +244,7 @@ def list_vrprep_instances(variant=None, dataset=None, requests=None, time_window
             continue
         if valid_only and inst.errors:
             continue
-        out.append(VrpRepInstanceInfo(e["id"], e["variant"], e["vrprep_id"], e["dataset_folder"], inst.name,
-                                      e["path"].relative_to(root).as_posix(), sha256_file(e["path"]),
+        out.append(VrpRepInstanceInfo(e["id"], e["variant"], e["vrprep_id"], e["name"], e["path"].relative_to(root).as_posix(),
                                       len(inst.nodes), inst.n_requests, bool(inst.features.get("time_windows")),
                                       bool(inst.features.get("capacity")), bool(inst.features.get("multi_depot")),
                                       not inst.errors))
@@ -263,12 +262,12 @@ def load_vrprep(iid: str, root=None) -> VrpRepInstance:
 
 
 def list_vrprep_datasets(variant=None, local_only=False, root=None) -> list:
-    """Catalogued datasets (harvested, or seed if nothing harvested) with local instance counts."""
+    """Catalogued datasets (harvested, or seed if nothing harvested) with local file counts."""
     root = repo_root(root)
     cat = load_catalogue(root)
     local = {}
-    for e in _local_instances(root):
-        local[e["vrprep_id"]] = local.get(e["vrprep_id"], 0) + 1
+    for f in local_files(root):
+        local[f["id"]] = local.get(f["id"], 0) + 1
     v = norm_variant(variant) if variant else None
     out = []
     for d in cat.get("datasets", []):
@@ -279,26 +278,24 @@ def list_vrprep_datasets(variant=None, local_only=False, root=None) -> list:
         if local_only and not n_local:
             continue
         out.append({**d, "variants": variants, "primary_variant": variants[0], "local_instances": n_local})
-    # local datasets not in the catalogue (e.g. added by hand) are still listed
     known = {d.get("vrprep_id") for d in cat.get("datasets", [])}
-    for e in _local_instances(root):
-        if e["vrprep_id"] not in known and (not v or e["variant"] == v):
-            known.add(e["vrprep_id"])
-            out.append({"vrprep_id": e["vrprep_id"], "title": e["dataset_folder"], "variants": [e["variant"]],
-                        "primary_variant": e["variant"], "local_instances": local[e["vrprep_id"]],
-                        "origin": "local_only"})
+    for f in local_files(root):                                   # local files of datasets missing from the catalogue
+        if f["id"] not in known and (not v or f["variant"] == v):
+            known.add(f["id"])
+            out.append({"vrprep_id": f["id"], "title": f["id"], "variants": [f["variant"]], "primary_variant": f["variant"],
+                        "local_instances": local[f["id"]], "origin": "local_only"})
     return out
 
 
 def list_vrprep_variants(root=None) -> list:
-    """One row per variant code: description, catalogued datasets, local datasets and instances."""
+    """One row per variant code: description, catalogued datasets, local instances."""
     root = repo_root(root)
     gloss = variant_glossary(root)
     rows = {}
+
     def row(code):
         return rows.setdefault(code, {"variant": code, "description": gloss.get(code, {}).get("description"),
-                                       "catalogued_datasets": 0, "catalogued_instances": 0,
-                                       "local_instances": 0})
+                                       "catalogued_datasets": 0, "catalogued_instances": 0, "local_instances": 0})
     for code in gloss:
         row(norm_variant(code))
     for d in list_vrprep_datasets(root=root):
@@ -309,103 +306,3 @@ def list_vrprep_variants(root=None) -> list:
     for e in _local_instances(root):
         row(e["variant"])["local_instances"] += 1
     return sorted(rows.values(), key=lambda r: r["variant"])
-
-
-def inventory_rows(root=None) -> list:
-    root = repo_root(root)
-    return [{"id": i.id, "variant": i.variant, "dataset": i.vrprep_id, "path": i.path, "sha256": i.sha256,
-             "nodes": i.nodes, "requests": i.requests, "valid": i.valid}
-            for i in list_vrprep_instances(root=root)]
-
-
-def write_inventory(root=None):
-    root = repo_root(root)
-    rows = inventory_rows(root)
-    out = root / "data" / "vrprep" / "inventory.csv"
-    out.parent.mkdir(parents=True, exist_ok=True)
-    with out.open("w", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=["id", "variant", "dataset", "path", "sha256", "nodes", "requests", "valid"])
-        w.writeheader()
-        w.writerows(rows)
-    return out
-
-
-def licence_rows(root=None) -> list:
-    """One row per stored VRP-REP dataset, read from its SOURCE.json."""
-    root = repo_root(root)
-    rows = []
-    for f in sorted((root / RAW_SUBDIR).glob("*/*/SOURCE.json")):
-        s = json.loads(f.read_text())
-        rows.append({"vrprep_id": s["vrprep_id"], "title": s["title"], "variants": "|".join(s.get("variants", [])),
-                     "licence_class": s.get("licence_class", "unknown"), "licence_text": " ".join((s.get("licence_text") or "").split()),
-                     "licence_gate": s.get("licence_gate", ""), "complete": s.get("complete", True),
-                     "files_stored": s.get("files_stored"), "item_url": s.get("item_url")})
-    return rows
-
-
-def write_licence_review(root=None):
-    root = repo_root(root)
-    rows = licence_rows(root)
-    out = root / "data" / "vrprep" / "LICENCE_REVIEW.csv"
-    out.parent.mkdir(parents=True, exist_ok=True)
-    with out.open("w", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=["vrprep_id", "title", "variants", "licence_class", "licence_text", "licence_gate",
-                                          "complete", "files_stored", "item_url"], lineterminator="\n")
-        w.writeheader()
-        w.writerows(rows)
-    return out
-
-
-PLATFORM_BIBTEX = (
-    "@inproceedings{mendoza2014vrprep,\n"
-    "  author = {Mendoza, J. E. and Gu{\\'e}ret, C. and Hoskins, M. and Lobit, H. and Pillac, V. and Vidal, T. and Vigo, D.},\n"
-    "  title = {{VRP-REP}: the vehicle routing community repository},\n"
-    "  booktitle = {Third meeting of the EURO Working Group on Vehicle Routing and Logistics Optimization (VeRoLog)},\n"
-    "  address = {Oslo, Norway},\n  year = {2014}\n}\n")
-
-
-def citation_entries(root=None) -> list:
-    """Attribution data for every stored dataset (from SOURCE.json)."""
-    root = repo_root(root)
-    out = []
-    for f in sorted((root / RAW_SUBDIR).glob("*/*/SOURCE.json")):
-        out.append(json.loads(f.read_text()) | {"_folder": f.parent.relative_to(root).as_posix()})
-    return out
-
-
-def bibtex_for_dataset(src: dict) -> str:
-    vid = src["vrprep_id"]
-    owner = (src.get("owner") or {}).get("name")
-    note = f"VRP-REP dataset {vid}" + (f"; contributed by {owner}" if owner else "") + f"; retrieved {src.get('retrieved_utc', '')[:10]}"
-    parts = [f"@misc{{vrprep{vid.replace('-', '')},\n  title = {{{src.get('alias') or src['title']}}},\n  howpublished = {{VRP-REP:{vid}}},\n"
-             f"  note = {{{note}}},\n  url = {{{src['item_url']}}}\n}}\n"]
-    for i, r in enumerate(src.get("references", [])):
-        fields = [f"  title = {{{r.get('title') or r['text']}}}", f"  note = {{{' '.join((r.get('text') or '').split())}}}"]
-        if r.get("doi"):
-            fields.append(f"  doi = {{{r['doi']}}}")
-        fields.append(f"  url = {{{r['url']}}}")
-        parts.append(f"@misc{{vrprep{vid.replace('-', '')}ref{i + 1},\n" + ",\n".join(fields) + "\n}\n")
-    return "\n".join(parts) + "\n" + PLATFORM_BIBTEX
-
-
-def write_citations(root=None):
-    """data/vrprep/CITATIONS.md: how to credit the platform, each dataset's owner and its publications."""
-    root = repo_root(root)
-    L = ["# Citations for the VRP-REP datasets stored here", "",
-         "VRP-REP asks users to credit the platform and the people who contributed the data. Cite **all three levels**:", "",
-         "1. **The platform** - J.E. Mendoza, C. Guéret, M. Hoskins, H. Lobit, V. Pillac, T. Vidal, D. Vigo. *VRP-REP: the vehicle routing "
-         "community repository.* Third meeting of the EURO Working Group on Vehicle Routing and Logistics Optimization (VeRoLog), Oslo, 2014.",
-         "2. **The dataset** - by its permanent id, e.g. *VRP-REP:2014-0001*, and its owner/alias as listed below.",
-         "3. **The publication(s)** the dataset was proposed in (listed per dataset).", "",
-         "Source: https://www.vrp-rep.org/faq.html. Machine-readable details: `SOURCE.json` in each dataset folder; BibTeX: `evrp vrprep cite <id>`.", "",
-         "| VRP-REP-ID | Alias | Variants | Owner | Publications | Licence status |", "|---|---|---|---|---|---|"]
-    for s in citation_entries(root):
-        refs = "<br>".join((f"[{(r.get('text') or r.get('title') or '')[:160]}]({r['url']})" + (f" ([doi](https://doi.org/{r['doi']}))" if r.get("doi") else ""))
-                           for r in s.get("references", [])) or "see dataset page"
-        o = s.get("owner")
-        owner = f"[{o['name']}]({o['url']})" if o else "see dataset page"
-        L.append(f"| [{s['vrprep_id']}]({s['item_url']}) | {s.get('alias') or s['title']} | {', '.join(s.get('variants', []))} | {owner} | {refs} | {s.get('licence_class', 'unknown')} |")
-    out = root / "data" / "vrprep" / "CITATIONS.md"
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text("\n".join(L) + "\n")
-    return out

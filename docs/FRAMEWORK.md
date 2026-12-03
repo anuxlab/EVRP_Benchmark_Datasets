@@ -48,25 +48,19 @@ Distances are unrounded Euclidean; travel time is `d / v` (`v = 1` when the sour
 4. Implement a parser in `parsers.py`, register its folder in `runner.DATASET_FOLDER_MAP` / `PARSER_ENABLED_DATASETS`, and map it in `cards.PARSERS` and `loader._to_instance`.
 5. Add tests with two or three real files; run `evrp validate --semantic`; regenerate `data/evrp.lock.json`.
 
-## VRP-REP pool and variants (v0.6.0)
+## VRP-REP pool and variants
 
 | Piece | Where |
 |---|---|
-| naming convention | `data/raw/vrp-rep/<VARIANT>/<vrprep-id>_<slug>/<instance>.xml` |
-| catalogue (live, after `discover`) | `data/vrprep/catalogue.json`; offline seed `seed_catalogue.json` |
-| variant glossary | `data/vrprep/variants.json` |
-| reader / index / listing API | `evrp_bench.vrprep`, `evrp_bench.variants` |
-| harvester | `scripts/vrprep_harvest.py` + `.github/workflows/vrprep-acquisition.yml` |
+| storage | flat in `data/raw/`: `VRPREP_<VARIANT>_<vrprep-id>_<name>.<ext>` (no sub-folders, no metadata files) |
+| catalogue | `data/vrprep/catalogue.json` (after `discover`); offline seed `seed_catalogue.json`; variant glossary `variants.json` |
+| reader / listing API | `evrp_bench.vrprep`, `evrp_bench.variants` |
+| harvester | `scripts/vrprep_harvest.py` + `.github/workflows/vrprep-acquisition.yml` (modes `download`, `discover`, `plan`, `flatten`) |
 
-Harvest sequence: run the workflow with `mode=discover` (add `render` if the lists are JavaScript-built, or `enumerate_ids=2014:2026` as a fallback) and review the report; then `mode=download` with a `variant` and a small `max_datasets`, review the PR (licences, inventory, lock), merge, repeat. The harvester is tested against a local mock of the site. The first live run (0.6.0) found no dataset links, which led to the diagnostics added in 0.6.1: if `discover` still finds nothing, download the `vrprep-discover-*` artifact and read `vrprep-debug/probes.json` (HTTP status per page), `responses.json` (the network calls behind the lists) and the rendered HTML/screenshots.
+The harvester fetches only datasets VRP-REP lists as public, tries plain HTTP and then a real browser (the site's download links need JavaScript), skips files above `--max-file-mb`, and commits straight to the branch. The VRP-REP files are not part of `data/evrp.lock.json`.
 
 ## Not yet implemented
 
 Network downloads from `evrp pull` (it plans; the acquisition workflow downloads), parsers for the 13 catalogue-only collections, nonlinear-charging checks, solver adapters and a solution checker.
 
 
-## VRP-REP downloads that need a session or a login (v0.6.3)
-
-1. `mode=discover` (render on) catalogues the datasets and their variants; merge that PR first. `evrp vrprep datasets --variant VRPTW` then works on the live catalogue.
-2. `mode=download` with `render` on tries plain HTTP, then clicks the page's Download control in Chromium. Read `results.json` in the artifact if datasets still fail: HTTP 401 means the site wants credentials.
-3. If a login is required, do not script around it. Log in yourself, download the archives, commit them as `data/vrprep/manual/<vrprep-id>.zip` and run `mode=ingest` (tick *licence_confirmed* only after checking the licence). Remove the archives afterwards if you do not want them kept in git history.

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.8.0 — 2026-12-02
+
+Simplification requested after the first real data run, plus the CI fix.
+
+- **Flat storage.** VRP-REP files now go directly into `data/raw/` as `VRPREP_<VARIANT>_<vrprep-id>_<name>.<ext>`: no sub-folders, no `SOURCE.json`, no notice / licence-review / citation / inventory files. `data/raw/README.md` is a hand-filled table (serial number, dataset name, variant, source); the run summary prints rows you can paste into it.
+- **No pull requests.** `vrprep-acquisition.yml` and `dataset-acquisition.yml` commit and push directly to the branch they were started on (VRP-REP data in chunks of at most 1,500 files per push).
+- **Only the size rule remains:** files above `--max-file-mb` (default 10) are skipped and listed in the run summary. The licence gate, per-dataset cap, run budget, `ingest` mode and attribution files were removed; private VRP-REP datasets are still never fetched.
+- **`flatten` mode** migrates the nested layout from 0.6/0.7 into flat files and deletes its extra metadata files; run it once.
+- **Fix: PR checks failed (5 tests).** (1) The corpus lock pinned the VRP-REP files, whose hashes changed after git normalised line endings ("SHA-256 mismatch" on every file); VRP-REP files are no longer part of `data/evrp.lock.json` and `verify` ignores the old `vrprep_instances` section. (2) Four tests copied the real, now harvested, `data/vrprep/catalogue.json` and therefore expected a clean repository; every VRP-REP test now starts from a temporary repository without it.
+- Tests: 69 in the supplied snapshot.
+
+
 ## 0.7.1 — 2026-12-02
 
 - **Fix: `vrprep-acquisition.yml` failed at startup** ("'licence_policy' is already defined" and five more): the licence-policy / size inputs, their environment variables and one command-line line had been added twice. Duplicates removed.

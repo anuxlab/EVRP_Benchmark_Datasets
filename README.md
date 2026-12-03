@@ -57,7 +57,7 @@ See [Dataset catalogue](DATASET_CATALOG.md) and [Problem taxonomy](docs/PROBLEM_
 ├── acquisition/
 │   ├── sources.json                 # 13 source-specific adapters and licence gates
 │   └── README.md
-├── scripts/acquire_dataset.py       # source download, integrity checks and PR staging
+├── scripts/acquire_dataset.py       # source download, integrity checks and staging
 ├── data/
 │   ├── raw/                         # source folders; only validated acquisitions are committed
 │   ├── registry/evrp_dataset_registry.json
@@ -110,13 +110,6 @@ See [docs/FRAMEWORK.md](docs/FRAMEWORK.md) for the design, the semantic checks a
 
 ### Problem variants and the VRP-REP pool
 
-```bash
-evrp variants --local                 # variant codes with local data, per pool
-evrp by-variant E-VRPTW               # local instances of a variant (EVRP corpus + VRP-REP)
-evrp vrprep datasets --variant CVRP   # catalogued VRP-REP datasets of a variant
-evrp vrprep instances --variant VRPTW --time-windows --valid-only
-```
-
 ```python
 import evrp_bench as evrp
 evrp.list_variants(local_only=True)
@@ -124,7 +117,44 @@ for row in evrp.list_by_variant("VRPTW"):      # any pool
     print(row["pool"], row["id"], row["size"])
 ```
 
-VRP-REP data lives under `data/raw/vrp-rep/<VARIANT>/<vrprep-id>_<slug>/` and is filled by the **VRP-REP bulk acquisition** workflow (`discover`, then `download` in batches). See `data/raw/vrp-rep/README.md` and `docs/FRAMEWORK.md`.
+VRP-REP files are stored **flat in `data/raw/`**, with the variant and VRP-REP id in the file name (see the tracker below).
+
+## Tracker - what is in this repository
+
+Everything that exists is listed here. (`data/raw/README.md` is the hand-filled table of datasets; this section tracks the system.)
+
+| Part | What | Where |
+|---|---|---|
+| EVRP corpus | 15 catalogued collections; 2 stored and parser-validated (109 instances) | `data/raw/mavrovouniotis-upload/`, `data/raw/mendeley-evrptw/`, `data/registry/` |
+| VRP-REP pool | all public VRP-REP datasets, stored **flat** in `data/raw/` | files named `VRPREP_<VARIANT>_<vrprep-id>_<name>.<ext>` |
+| VRP-REP catalogue | live list of datasets, variants and download links (written by the `discover` step) | `data/vrprep/catalogue.json` |
+| Dataset table (manual) | serial number, dataset name, variant, source | `data/raw/README.md` |
+| Python API / CLI | list and load by dataset, parameter or problem variant | `src/evrp_bench/`, command `evrp` |
+| Workflows | `vrprep-acquisition.yml` (VRP-REP: download / discover / plan / flatten), `dataset-acquisition.yml` (EVRP collections), smoke / custom validation, PR checks | `.github/workflows/` |
+| Wiki | knowledge base for the domain | `EVRP_Wiki.zip` (published to the GitHub wiki) |
+
+**Rules for the VRP-REP pool**
+
+- Only datasets VRP-REP lists as *public* are fetched; private ones never. Files larger than the size limit (default 10 MB) are skipped, nothing else is dropped.
+- No sub-folders, no per-dataset metadata files. The file name identifies the variant (first variant when a dataset has several), the VRP-REP id and the original file name; sub-folders inside an archive are folded into the name with `-`.
+- Actions **commit directly** to the branch (in chunks of at most 1,500 files per push); there are no pull requests.
+- A dataset already present in `data/raw/` (any file with its id in the name) is not fetched again.
+
+**Workflow `VRP-REP data` (Actions tab → Run workflow)**
+
+| mode | does |
+|---|---|
+| `download` | discovers the catalogue if needed, fetches public datasets (browser downloads), stores them flat in `data/raw/`, commits. The run summary prints rows ready to paste into `data/raw/README.md` and lists skipped large files. |
+| `discover` | refreshes `data/vrprep/catalogue.json` only |
+| `plan` | lists what `download` would fetch |
+| `flatten` | one-off: moves the earlier nested layout (`data/raw/vrp-rep/<VARIANT>/<id>_<slug>/...`) into flat files and deletes its extra metadata files |
+
+```bash
+evrp variants --local                 # variant codes with local data, per pool
+evrp by-variant VRPTW                 # local instances of a variant (EVRP corpus + VRP-REP)
+evrp vrprep datasets --variant CVRP   # catalogued VRP-REP datasets of a variant
+evrp vrprep instances --variant VRPTW --time-windows --valid-only
+```
 
 ## Local installation and validation
 
@@ -197,7 +227,7 @@ A selected dataset with no local files is reported as *catalogued but not ingest
 
 Open **Actions → Dataset acquisition → Run workflow** and select one missing collection (`EVRP-003` … `EVRP-015`) per run. The runner uses a source-specific adapter (VRP-REP, Mendeley, Zenodo, Dryad, GitHub, or the DIMACS derived-set specification), downloads to an ephemeral staging directory, checks archive safety and file integrity, and records SHA-256 checksums.
 
-- Licence-cleared sources are copied into their `data/raw/` folder and submitted as a pull request. The workflow never pushes directly to `main`. It runs the repository test suite before opening a PR. To have the generated PR also trigger the normal `pull_request` workflow, optionally configure a fine-grained `GH_PR_TOKEN` secret; otherwise the default `GITHUB_TOKEN` event-suppression rules may prevent that follow-up workflow from firing.
+- Licence-cleared sources are copied into their `data/raw/` folder and **committed directly to the branch the workflow was started on** (no pull request). The repository test suite runs first; a failing suite blocks the commit.
 - Sources with unclear or restrictive redistribution terms are not committed. The runner uploads the report and opens a `licensing-review` issue.
 - Download or validation failures open a detailed `acquisition-failure` issue with source, run, error and artifact references.
 - README integrated-collection counts are updated only after a licence-cleared acquisition passes structural validation. Parser-validated instance counts remain unchanged until a dataset-specific parser passes.

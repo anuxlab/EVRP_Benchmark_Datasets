@@ -35,7 +35,8 @@ def test_acquisition_workflow_is_manual_and_one_dataset_per_run():
     assert "schedule:" not in workflow
     assert "push:" not in workflow
     assert "EVRP-003" in workflow and "EVRP-015" in workflow
-    assert "peter-evans/create-pull-request" in workflow
+    assert "peter-evans/create-pull-request" not in workflow and "pull-requests: write" not in workflow   # commits directly
+    assert "git push" in workflow and "licence-cleared" in workflow.lower()
     assert "acquisition-failure" in workflow
     assert "licensing-review" in workflow
 

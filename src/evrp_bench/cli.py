@@ -215,7 +215,7 @@ def cmd_vrprep(a):
         print(f"catalogue origin: {cat.get('origin')}\n")
         for d in rows:
             print(f"{d.get('vrprep_id') or d.get('seed_id'):10} {d['primary_variant']:12} inst={d.get('instances')!s:>5} "
-                  f"local={d['local_instances']:>4} lic={d.get('licence_class', '-'):13} {d['title'][:50]}")
+                  f"local={d['local_instances']:>4}  {d['title'][:60]}")
         print(f"\n{len(rows)} dataset(s)")
     elif a.what == "instances":
         rows = vr.list_vrprep_instances(variant=a.variant, dataset=a.dataset, time_windows=True if a.time_windows else None,
@@ -226,16 +226,6 @@ def cmd_vrprep(a):
         for i in rows:
             print(f"{i.id:52} nodes={i.nodes:>4} req={i.requests:>4} TW={'y' if i.time_windows else '-'} {'ok' if i.valid else 'INVALID'}")
         print(f"\n{len(rows)} instance(s)")
-    elif a.what == "licences":
-        rows = vr.licence_rows(root)
-        from collections import Counter
-        print("licence classes of stored datasets:", dict(Counter(r["licence_class"] for r in rows)))
-        for r in rows:
-            if r["licence_class"] != "verified":
-                print(f"  {r['vrprep_id']:10} {r['licence_class']:14} {r['title'][:50]}  {r['item_url']}")
-        print(f"\n{len(rows)} dataset(s); full table: data/vrprep/LICENCE_REVIEW.csv")
-    elif a.what == "inventory":
-        print(f"wrote {vr.write_inventory(root)}")
     elif a.what == "validate":
         bad = [i for i in vr.list_vrprep_instances(root=root) if not i.valid]
         for i in bad:
@@ -245,12 +235,6 @@ def cmd_vrprep(a):
     elif a.what == "show":
         inst = vr.load_vrprep(a.target, root)
         print(json.dumps({k: v for k, v in inst.to_dict().items() if k not in ("nodes", "requests")} | {"nodes": len(inst.nodes), "requests": len(inst.requests)}, indent=2))
-    elif a.what == "cite":
-        src = next((c for c in vr.citation_entries(root) if c["vrprep_id"] == a.target), None)
-        if not src:
-            print(f"no stored dataset {a.target} (no SOURCE.json)")
-            return 2
-        print(vr.bibtex_for_dataset(src))
     return 0
 
 
@@ -294,7 +278,7 @@ def main(argv=None):
     p.add_argument("--pool", choices=["evrp", "vrprep"]); p.add_argument("--max", type=int); p.add_argument("--json", action="store_true")
     p.set_defaults(fn=cmd_by_variant)
     p = sub.add_parser("vrprep", help="VRP-REP pool: datasets, instances, inventory, validate, show, cite")
-    p.add_argument("what", choices=["datasets", "instances", "inventory", "validate", "show", "cite", "licences"])
+    p.add_argument("what", choices=["datasets", "instances", "validate", "show"])
     p.add_argument("target", nargs="?"); p.add_argument("--variant"); p.add_argument("--dataset"); p.add_argument("--local", action="store_true")
     p.add_argument("--time-windows", action="store_true"); p.add_argument("--valid-only", action="store_true")
     p.add_argument("--max", type=int); p.add_argument("--json", action="store_true"); p.set_defaults(fn=cmd_vrprep)

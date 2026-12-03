@@ -63,5 +63,5 @@ def list_by_variant(variant: str, root=None, pool=None, max_instances=None) -> l
     if pool in (None, "vrprep"):
         for i in list_vrprep_instances(variant=code, root=root):
             out.append({"pool": "vrprep", "id": i.id, "variant": code, "dataset": i.vrprep_id, "path": i.path,
-                        "size": i.requests, "time_windows": i.time_windows, "sha256": i.sha256})
+                        "size": i.requests, "time_windows": i.time_windows, "sha256": None})
     return out[:max_instances] if max_instances else out

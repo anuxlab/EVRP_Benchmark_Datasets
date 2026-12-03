@@ -1,84 +1,52 @@
-name: VRP-REP bulk acquisition
+name: VRP-REP data
 
 on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "discover = refresh data/vrprep/catalogue.json; download = fetch datasets into data/raw/vrp-rep/<VARIANT>/; ingest = store archives you downloaded yourself (data/vrprep/manual/<id>.zip)"
+        description: "discover = refresh the catalogue; download = fetch datasets into data/raw/ (flat files) and commit them; plan = list what would be fetched; flatten = one-off migration of the earlier nested layout"
         required: true
         type: choice
-        options: [discover, plan, download, ingest]
-        default: discover
+        options: [download, discover, plan, flatten]
+        default: download
       variant:
-        description: "Variant filter, comma separated (e.g. CVRP,VRPTW). Empty = all"
+        description: "Only these variants, comma separated (e.g. CVRP,VRPTW). Empty = all"
         required: false
         type: string
         default: ""
       datasets:
-        description: "VRP-REP dataset ids, comma separated (e.g. 2014-0001). Empty = all selected by variant"
+        description: "Only these VRP-REP ids, comma separated (e.g. 2014-0001). Empty = all"
         required: false
         type: string
         default: ""
       max_datasets:
-        description: "Maximum datasets per run (0 = no limit). Start small."
+        description: "Maximum datasets per run (0 = no limit)"
         required: true
         type: string
-        default: "25"
-      render:
-        description: "discover: render JavaScript-built lists with Playwright"
-        required: true
-        type: boolean
-        default: false
-      enumerate_ids:
-        description: "discover: id range to probe, e.g. 2014:2026 (empty = automatic 2014:current year when nothing else is found)"
-        required: false
-        type: string
-        default: ""
-      archive_dir:
-        description: "ingest: folder in the repository holding <vrprep-id>.zip archives downloaded manually"
-        required: false
-        type: string
-        default: "data/vrprep/manual"
-      licence_policy:
-        description: "download: public-visibility = keep every dataset VRP-REP lists as public (default); strict = only datasets with a detected open licence"
-        required: true
-        type: choice
-        options: [public-visibility, strict]
-        default: public-visibility
+        default: "0"
       max_file_mb:
-        description: "skip individual files larger than this (MB)"
+        description: "Skip individual files larger than this (MB)"
         required: true
         type: string
         default: "10"
-      max_run_mb:
-        description: "stop storing further datasets once a run has stored this much (MB); re-run to continue"
-        required: true
-        type: string
-        default: "600"
-      licence_confirmed:
-        description: "ingest/download: I checked that the dataset licence allows storing it in this repository"
+      render:
+        description: "Use a browser (Playwright) - needed for this site's JavaScript pages and downloads"
         required: true
         type: boolean
-        default: false
-      allow_noncommercial:
-        description: "download: also commit CC BY-NC datasets (still redistributable only for non-commercial use)"
-        required: true
-        type: boolean
-        default: false
+        default: true
 
 permissions:
   contents: write
-  pull-requests: write
 
 concurrency:
-  group: vrprep-acquisition
+  group: vrprep-data
   cancel-in-progress: false
 
 jobs:
   vrprep:
     name: VRP-REP ${{ inputs.mode }}
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 180
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
@@ -89,61 +57,35 @@ jobs:
           python-version: "3.11"
           cache: pip
 
-      - name: Install Playwright (only when rendering)
-        if: inputs.render
+      - name: Install Playwright
+        if: inputs.render && inputs.mode != 'flatten' && inputs.mode != 'plan'
         run: |
           python -m pip install playwright
           python -m playwright install chromium
 
-      - name: Syntax check (the runner's Python, fails fast)
+      - name: Syntax check
         run: python -m compileall -q src scripts
 
-      - name: Run harvester
+      - name: Run
         id: harvest
         env:
           MODE: ${{ inputs.mode }}
           VARIANT: ${{ inputs.variant }}
           DATASETS: ${{ inputs.datasets }}
           MAX_DATASETS: ${{ inputs.max_datasets }}
-          RENDER: ${{ inputs.render }}
-          ENUM: ${{ inputs.enumerate_ids }}
-          NONCOMM: ${{ inputs.allow_noncommercial }}
-          ARCHIVE_DIR: ${{ inputs.archive_dir }}
-          POLICY: ${{ inputs.licence_policy }}
           MAX_FILE_MB: ${{ inputs.max_file_mb }}
-          MAX_RUN_MB: ${{ inputs.max_run_mb }}
-          LICENCE_OK: ${{ inputs.licence_confirmed }}
+          RENDER: ${{ inputs.render }}
         run: |
           set -o pipefail
           mkdir -p runner-logs
           args=("$MODE" --report vrprep-report.md)
           [[ -n "$VARIANT" ]] && args+=(--variant "$VARIANT")
           [[ -n "$DATASETS" ]] && args+=(--dataset "$DATASETS")
-          [[ "$MODE" == "download" || "$MODE" == "plan" ]] && args+=(--max-datasets "$MAX_DATASETS")
-          [[ "$MODE" == "ingest" ]] && args+=(--archive "$ARCHIVE_DIR")
-          [[ "$LICENCE_OK" == "true" ]] && args+=(--licence-confirmed)
-          args+=(--licence-policy "$POLICY" --max-file-mb "$MAX_FILE_MB" --max-run-mb "$MAX_RUN_MB")
+          [[ "$MODE" == "download" || "$MODE" == "plan" ]] && args+=(--max-datasets "$MAX_DATASETS" --max-file-mb "$MAX_FILE_MB")
           [[ "$RENDER" == "true" ]] && args+=(--render)
-          [[ -n "$ENUM" ]] && args+=(--enumerate "$ENUM")
-          [[ "$NONCOMM" == "true" ]] && args+=(--allow-noncommercial)
           python scripts/vrprep_harvest.py "${args[@]}" 2>&1 | tee runner-logs/vrprep-${MODE}.log
 
-      - name: Validate stored VRP-REP files and refresh inventory
-        if: (inputs.mode == 'download' || inputs.mode == 'ingest') && steps.harvest.outputs.commit_allowed == 'true'
-        run: |
-          set -o pipefail
-          PYTHONPATH=src python -m evrp_bench.cli vrprep validate 2>&1 | tee runner-logs/vrprep-validate.txt
-          PYTHONPATH=src python -m evrp_bench.cli vrprep inventory
-          PYTHONPATH=src python -m evrp_bench.cli lock -o data/evrp.lock.json
-          PYTHONPATH=src python -m evrp_bench.cli variants --local 2>&1 | tee runner-logs/variants.txt
-
-      - name: Run repository tests
-        if: (inputs.mode == 'download' || inputs.mode == 'ingest') && steps.harvest.outputs.commit_allowed == 'true'
-        run: |
-          python -m pip install -e ".[test]"
-          PYTHONPATH=src python -m pytest -q 2>&1 | tee runner-logs/tests.txt
-
-      - name: Upload report, staging results and logs
+      - name: Upload report and logs
         if: always()
         uses: actions/upload-artifact@v7
         with:
@@ -152,31 +94,27 @@ jobs:
             vrprep-report*.md
             runner-logs/
             acquisition-staging/vrprep/results.json
-            data/vrprep/
             vrprep-debug/
-          if-no-files-found: warn
-          retention-days: 90
+          if-no-files-found: ignore
+          retention-days: 30
 
-      - name: Open pull request (catalogue refresh or licence-cleared data)
-        if: success() && (inputs.mode == 'discover' || steps.harvest.outputs.commit_allowed == 'true' || steps.harvest.outputs.catalogue_updated == 'true')
-        uses: peter-evans/create-pull-request@v8
-        with:
-          token: ${{ secrets.GH_PR_TOKEN || secrets.GITHUB_TOKEN }}
-          branch: vrprep/${{ inputs.mode }}-${{ github.run_id }}
-          delete-branch: true
-          commit-message: "data: VRP-REP ${{ inputs.mode }} (run ${{ github.run_id }})"
-          title: "data: VRP-REP ${{ inputs.mode }} (${{ inputs.variant || 'all variants' }})"
-          body: |
-            VRP-REP ${{ inputs.mode }} in [run ${{ github.run_id }}](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}).
-
-            - Datasets are stored as `data/raw/vrp-rep/<VARIANT>/<vrprep-id>_<slug>/` with a `SOURCE.json` record (URL, archive SHA-256, skipped files).
-            - Only datasets VRP-REP lists as public are fetched; files above the size limit are skipped and listed in `SOURCE.json`.
-            - `data/vrprep/LICENCE_REVIEW.csv` lists the licence status found for each stored dataset.
-            - See the run summary for what was stored, partial, deferred by the size budget or failed.
-          add-paths: |
-            data/vrprep/**
-            data/raw/vrp-rep/**
-            data/evrp.lock.json
-          labels: |
-            datasets
-            dataset-acquisition
+      - name: Commit and push directly to the branch
+        if: success() && inputs.mode != 'plan'
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A data/raw data/vrprep
+          if git diff --cached --quiet; then echo "Nothing to commit"; exit 0; fi
+          git -c core.quotepath=false diff --cached --name-only > /tmp/changed.txt
+          git reset -q
+          split -l 1500 /tmp/changed.txt /tmp/chunk_            # several smaller pushes instead of one huge one
+          for c in /tmp/chunk_*; do
+            xargs -a "$c" -d '\n' git add -A --
+            git commit -q -m "data: VRP-REP ${{ inputs.mode }} (run ${{ github.run_id }}, $(basename "$c"))"
+            for i in 1 2 3; do
+              git pull --rebase -q origin "$GITHUB_REF_NAME" && git push -q origin "HEAD:$GITHUB_REF_NAME" && break
+              sleep 5
+            done
+          done
+          git log --oneline -n 5

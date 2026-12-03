@@ -29,7 +29,6 @@ on:
 
 permissions:
   contents: write
-  pull-requests: write
   issues: write
 
 concurrency:
@@ -114,37 +113,20 @@ jobs:
               catch { await github.rest.issues.createLabel({...context.repo, ...label}); }
             }
 
-      - name: Create pull request for licence-cleared dataset
+      - name: Commit the licence-cleared dataset directly to the branch
         id: create_pr
         if: steps.acquire.outcome == 'success' && steps.tests.outcome == 'success' && steps.acquire.outputs.commit_allowed == 'true'
-        uses: peter-evans/create-pull-request@v8
-        with:
-          token: ${{ secrets.GH_PR_TOKEN || secrets.GITHUB_TOKEN }}
-          branch: dataset-acquisition/${{ inputs.dataset }}-${{ github.run_id }}
-          delete-branch: true
-          commit-message: "data: acquire and validate ${{ inputs.dataset }}"
-          title: "data: acquire and validate ${{ inputs.dataset }}"
-          body: |
-            ## Dataset acquisition
-
-            - Dataset: `${{ inputs.dataset }}`
-            - Source: see the dataset-specific acquisition record and `acquisition/sources.json`
-            - Acquisition and archive/file integrity validation completed in [run ${{ github.run_id }}](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}).
-            - Redistribution gate passed according to the source-specific licence evidence.
-            - Raw files, checksums, registry metadata and README integration counts are included.
-
-            Please review the source citation, licence evidence, file inventory and checksums before merging.
-          add-paths: |
-            data/raw/**
-            data/registry/evrp_dataset_registry.json
-            data/acquisition_status.csv
-            data/manifest.json
-            README.md
-          labels: |
-            datasets
-            dataset-acquisition
-            licence-reviewed
-          draft: false
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A data/raw data/registry/evrp_dataset_registry.json data/acquisition_status.csv data/manifest.json README.md
+          if git diff --cached --quiet; then echo "Nothing to commit"; exit 0; fi
+          git commit -q -m "data: acquire and validate ${{ inputs.dataset }} (run ${{ github.run_id }})"
+          for i in 1 2 3; do
+            git pull --rebase -q origin "$GITHUB_REF_NAME" && git push -q origin "HEAD:$GITHUB_REF_NAME" && break
+            sleep 5
+          done
 
       - name: Open detailed issue for acquisition failure or manual rights review
         if: always() && (steps.acquire.outcome == 'failure' || steps.tests.outcome == 'failure' || (steps.acquire.outcome == 'success' && steps.acquire.outputs.commit_allowed != 'true') || steps.create_pr.outcome == 'failure')

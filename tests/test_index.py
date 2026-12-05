@@ -1,0 +1,154 @@
+"""The main dataset index: columns, NA handling, merge rules, README numbers."""
+import csv
+import json
+import shutil
+from pathlib import Path
+
+from evrp_bench import index as ix
+from evrp_bench.vrprep import flat_name
+
+ROOT = Path(__file__).resolve().parents[1]
+XML = "<instance/>"
+
+
+def make_root(tmp_path, with_raw=True):
+    root = tmp_path / "repo"
+    (root / "data").mkdir(parents=True)
+    shutil.copytree(ROOT / "data/registry", root / "data/registry")
+    shutil.copytree(ROOT / "data/vrprep", root / "data/vrprep")
+    for f in ("catalogue.json",):
+        (root / "data/vrprep" / f).unlink(missing_ok=True)
+    if with_raw:
+        for sub in ("mavrovouniotis-upload", "mendeley-evrptw"):
+            shutil.copytree(ROOT / "data/raw" / sub, root / "data/raw" / sub)
+    else:
+        (root / "data/raw").mkdir()
+    (root / "README.md").write_text(f"# x\n\n{ix.STATS_START}\nold\n{ix.STATS_END}\n\nrest\n")
+    return root
+
+
+def read(root):
+    with (root / ix.CSV_PATH).open(newline="", encoding="utf-8") as f:
+        return list(csv.DictReader(f))
+
+
+def harvested(root, datasets):
+    (root / "data/vrprep/catalogue.json").write_text(json.dumps({"origin": "harvested", "datasets": datasets}))
+
+
+def put(root, variant, vid, name):
+    (root / "data/raw").mkdir(parents=True, exist_ok=True)
+    (root / "data/raw" / flat_name(variant, vid, name, "xml")).write_text(XML)
+
+
+# ---------------------------------------------------------------- the committed index
+def test_committed_index_has_the_requested_columns_and_no_empty_cells():
+    rows = read(ROOT)
+    assert list(rows[0]) == ix.COLUMNS == ["sl_no", "variant_name", "dataset_name", "local_source", "dataset_source", "author_name", "cited_source_link"]
+    assert [int(r["sl_no"]) for r in rows] == list(range(1, len(rows) + 1))
+    for r in rows:
+        assert all(v.strip() for v in r.values()), r                          # unknown = NA, never blank
+        assert r["local_source"] == "NA" or r["local_source"].startswith(ix.REPO_URL + "/")
+    js = json.loads((ROOT / ix.JSON_PATH).read_text())
+    assert [r["sl_no"] for r in js] == [int(r["sl_no"]) for r in rows]
+    assert all({"dataset_id", "file_count", "files"} <= set(r) for r in js)
+    assert all(r["file_count"] == len(r["files"]) for r in js)
+
+
+# ---------------------------------------------------------------- rows from the EVRP registry
+def test_evrp_rows_link_to_the_exact_folder_or_say_na(tmp_path):
+    root = make_root(tmp_path)
+    ix.write_index(root)
+    rows = {r["dataset_name"]: r for r in read(root)}
+    schneider = next(r for n, r in rows.items() if n.startswith("Schneider"))
+    assert schneider["variant_name"] == "E-VRPTW"
+    assert schneider["local_source"] == f"{ix.REPO_URL}/tree/main/data/raw/mendeley-evrptw/evrptw_instances"
+    assert "Schneider" in schneider["author_name"] and schneider["cited_source_link"].startswith("http")
+    nl = next(r for n, r in rows.items() if "nonlinear" in n.lower())
+    assert nl["local_source"] == "NA"                                              # catalogued, no files here
+    js = json.loads((root / ix.JSON_PATH).read_text())
+    assert sum(r["file_count"] for r in js) == 109                                  # readme.txt and metadata files are not data
+
+
+def test_missing_information_is_na(tmp_path):
+    root = make_root(tmp_path, with_raw=False)
+    ix.write_index(root)
+    rows = read(root)
+    assert any(r["dataset_source"] == "NA" and r["author_name"] == "NA" and r["cited_source_link"] == "NA" for r in rows)
+    assert all(r["local_source"] == "NA" for r in rows)
+
+
+# ---------------------------------------------------------------- VRP-REP rows
+def test_vrprep_rows_per_variant_with_link_to_first_file(tmp_path):
+    root = make_root(tmp_path, with_raw=False)
+    harvested(root, [
+        {"vrprep_id": "2014-0001", "title": "Augerat set A", "variants": ["cvrp", "vrptw"],
+         "references": [{"text": "Augerat, P., Belenguer, J. (1995) Computational results", "url": "https://x.org/ref/1", "doi": None}]},
+        {"vrprep_id": "2014-0002", "title": "No info set", "variants": [], "references": []}])
+    put(root, "CVRP", "2014-0001", "A-n32")
+    put(root, "CVRP", "2014-0001", "A-n33")
+    ix.write_index(root)
+    rows = [r for r in read(root) if r["dataset_name"] in ("Augerat set A", "No info set")]
+    assert [(r["variant_name"], r["dataset_name"]) for r in rows] == [("CVRP", "Augerat set A"), ("VRPTW", "Augerat set A"), ("NA", "No info set")]
+    a = rows[0]
+    assert a["local_source"] == f"{ix.REPO_URL}/blob/main/data/raw/VRPREP_CVRP_2014-0001_A-n32.xml"
+    assert a["author_name"] == "Augerat, P., Belenguer, J." and a["cited_source_link"] == "https://x.org/ref/1"
+    assert rows[2]["local_source"] == "NA" and rows[2]["dataset_source"] == "NA" and rows[2]["author_name"] == "NA"
+    js = [r for r in json.loads((root / ix.JSON_PATH).read_text()) if r["dataset_id"] == "VRPREP-2014-0001"]
+    assert js[0]["file_count"] == 2 and js[0]["files"][0].startswith("data/raw/VRPREP_CVRP_2014-0001_")
+
+
+def test_offline_seed_catalogue_adds_no_rows(tmp_path):
+    root = make_root(tmp_path, with_raw=False)
+    ix.write_index(root)
+    assert len(read(root)) == 15 and not any(r["dataset_id"] and r["dataset_id"].startswith("VRPREP") for r in json.loads((root / ix.JSON_PATH).read_text()))
+
+
+# ---------------------------------------------------------------- merge rules: hand edits are safe
+def test_hand_edits_survive_and_only_na_cells_are_filled(tmp_path):
+    root = make_root(tmp_path, with_raw=False)
+    ix.write_index(root)
+    rows = read(root)
+    target = next(r for r in rows if r["dataset_name"].startswith("Schneider"))
+    target["author_name"] = "Hand Typed Author"                                   # a correction by the maintainer
+    target["dataset_source"] = "NA"                                                  # asked to be filled again
+    rows.append({"sl_no": "99", "variant_name": "My variant", "dataset_name": "My own dataset", "local_source": "https://example.org/mine",
+                 "dataset_source": "NA", "author_name": "NA", "cited_source_link": "NA"})
+    with (root / ix.CSV_PATH).open("w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=ix.COLUMNS, lineterminator="\n")
+        w.writeheader()
+        w.writerows(rows)
+    for sub in ("mendeley-evrptw", "mavrovouniotis-upload"):                       # data appears later
+        shutil.copytree(ROOT / "data/raw" / sub, root / "data/raw" / sub)
+    ix.write_index(root)
+    after = read(root)
+    s = next(r for r in after if r["dataset_name"].startswith("Schneider"))
+    assert s["author_name"] == "Hand Typed Author"                                    # not overwritten
+    assert s["dataset_source"] != "NA" and "Transportation Science" in s["dataset_source"]   # NA cell filled
+    assert s["local_source"].endswith("evrptw_instances")                              # state-derived cell always refreshed
+    mine = after[-1]
+    assert mine["dataset_name"] == "My own dataset" and mine["local_source"] == "https://example.org/mine"   # manual row kept
+    assert [int(r["sl_no"]) for r in after] == list(range(1, len(after) + 1))          # renumbered
+    again = (root / ix.CSV_PATH).read_text()
+    ix.write_index(root)
+    assert (root / ix.CSV_PATH).read_text() == again                                    # idempotent
+
+
+def test_new_catalogue_datasets_are_appended(tmp_path):
+    root = make_root(tmp_path, with_raw=False)
+    ix.write_index(root)
+    n = len(read(root))
+    harvested(root, [{"vrprep_id": "2015-0001", "title": "Later set", "variants": ["mdvrp"], "references": []}])
+    ix.write_index(root)
+    rows = read(root)
+    assert len(rows) == n + 1 and rows[-1]["dataset_name"] == "Later set" and rows[-1]["variant_name"] == "MDVRP"
+
+
+# ---------------------------------------------------------------- README numbers
+def test_readme_numbers_are_refreshed_between_the_markers(tmp_path):
+    root = make_root(tmp_path)
+    s = ix.write_index(root)
+    text = (root / "README.md").read_text()
+    assert text.startswith("# x") and text.rstrip().endswith("rest")
+    assert f"**{s['variants']}** | **{s['datasets']}** | **{s['datasets_with_files']}** | **109**" in text and "old" not in text
+    assert s["datasets"] == 15 and s["datasets_with_files"] == 2 and s["files"] == 109

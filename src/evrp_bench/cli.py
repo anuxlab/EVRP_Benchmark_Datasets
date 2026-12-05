@@ -24,6 +24,8 @@ from .export import to_json, to_cvrp_vrplib, bibtex_for
 from .paths import repo_root
 from . import vrprep as vr
 from .variants import list_variants, list_by_variant
+from . import index as dsindex
+from .fetch import fetch as fetch_data, FetchError
 
 
 def _range(s):
@@ -41,6 +43,15 @@ def _tw(args):
     if args.no_time_windows:
         return False
     return None
+
+
+def _version() -> str:
+    try:
+        from importlib.metadata import version
+        return version("evrp-benchmark-datasets")
+    except Exception:  # noqa: BLE001  (running from a checkout)
+        v = Path(__file__).resolve().parents[2] / "VERSION"
+        return v.read_text().strip() if v.exists() else "unknown"
 
 
 def cmd_list(a):
@@ -238,8 +249,36 @@ def cmd_vrprep(a):
     return 0
 
 
+def cmd_index(a):
+    if a.write:
+        s = dsindex.write_index(a.root, a.repo_url, a.branch, update_readme=not a.no_readme)
+        print(f"wrote data/dataset_index.csv and data/dataset_index.json: {s['datasets']} datasets, {s['variants']} variants, "
+              f"{s['datasets_with_files']} stored here, {s['files']:,} data files")
+        return 0
+    rows = dsindex.build_index(a.root, a.repo_url, a.branch)
+    s = dsindex.stats(rows)
+    if a.json:
+        print(json.dumps(s))
+        return 0
+    print(f"{s['datasets']} datasets listed, {s['variants']} problem variants, {s['datasets_with_files']} stored in this repository, "
+          f"{s['files']:,} data files (run with --write to update data/dataset_index.csv/.json)")
+    return 0
+
+
+def cmd_fetch(a):
+    try:
+        r = fetch_data(a.targets, a.variant, a.all, a.base_url, a.dest, a.force)
+    except FetchError as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 2
+    print(f"{r['datasets']} dataset(s), {r['files']} file(s) ({r['downloaded']} newly downloaded) in {r['destination']}")
+    print("Now try:  evrp variants --local   |   evrp list")
+    return 0
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="evrp", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--version", action="version", version=f"evrp {_version()}")
     ap.add_argument("--root", default=None, help="repository root (default: auto-detect / $EVRP_ROOT)")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
@@ -282,6 +321,15 @@ def main(argv=None):
     p.add_argument("target", nargs="?"); p.add_argument("--variant"); p.add_argument("--dataset"); p.add_argument("--local", action="store_true")
     p.add_argument("--time-windows", action="store_true"); p.add_argument("--valid-only", action="store_true")
     p.add_argument("--max", type=int); p.add_argument("--json", action="store_true"); p.set_defaults(fn=cmd_vrprep)
+    p = sub.add_parser("index", help="build / refresh the main dataset index (data/dataset_index.csv and .json)")
+    p.add_argument("--write", action="store_true"); p.add_argument("--no-readme", action="store_true", help="do not refresh the numbers in README.md")
+    p.add_argument("--repo-url", default=dsindex.REPO_URL); p.add_argument("--branch", default=dsindex.BRANCH)
+    p.add_argument("--json", action="store_true"); p.set_defaults(fn=cmd_index)
+    p = sub.add_parser("fetch", help="download datasets from GitHub into the local data folder (pip installs)")
+    p.add_argument("targets", nargs="*", help="dataset ids, e.g. EVRP-002 or 2014-0001")
+    p.add_argument("--variant"); p.add_argument("--all", action="store_true"); p.add_argument("--force", action="store_true")
+    p.add_argument("--base-url"); p.add_argument("--dest", help="default: the evrp data cache folder ($EVRP_DATA_HOME)")
+    p.set_defaults(fn=cmd_fetch)
 
     args = ap.parse_args(argv)
     try:

@@ -1,0 +1,7 @@
+include VERSION README.md LICENSE CHANGELOG.md CITATION.cff
+include data/dataset_index.csv data/dataset_index.json
+recursive-include src *.py
+prune artifacts
+prune data/raw
+prune reports
+prune acquisition-staging

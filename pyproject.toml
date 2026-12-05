@@ -3,18 +3,46 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "evrp-benchmark-lab"
-version = "0.8.0"
-description = "Provenance-first EVRP benchmark dataset catalogue, parsers and validation workflows"
+name = "evrp-benchmark-datasets"
+dynamic = ["version"]
+description = "Electric Vehicle Routing Problem (EVRP) benchmark datasets: a searchable index, parsers, validation and a command-line tool to fetch and list instances by problem variant"
+readme = "README.md"
 requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Anurag Prasad" }]
+keywords = ["EVRP", "vehicle routing", "electric vehicles", "benchmark", "datasets", "operations research", "VRP-REP", "logistics"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering",
+    "Topic :: Scientific/Engineering :: Mathematics",
+]
 dependencies = []
 
+[project.urls]
+Homepage = "https://github.com/anuxlab/EVRP_Benchmark_Datasets"
+Documentation = "https://github.com/anuxlab/EVRP_Benchmark_Datasets/wiki"
+Changelog = "https://github.com/anuxlab/EVRP_Benchmark_Datasets/blob/main/CHANGELOG.md"
+Issues = "https://github.com/anuxlab/EVRP_Benchmark_Datasets/issues"
+Discussions = "https://github.com/anuxlab/EVRP_Benchmark_Datasets/discussions"
+
 [project.scripts]
-evrp-bench = "evrp_bench.runner:main"
 evrp = "evrp_bench.cli:main"
+evrp-bench = "evrp_bench.runner:main"
 
 [project.optional-dependencies]
 test = ["pytest>=8.0,<9.0"]
+browser = ["playwright>=1.40"]
+
+[tool.setuptools.dynamic]
+version = { file = ["VERSION"] }
 
 [tool.setuptools.packages.find]
 where = ["src"]

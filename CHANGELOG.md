@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.9.0 — 2026-12-03
+
+- **Main dataset index**: `data/dataset_index.csv` (and `.json`) with the columns `sl_no, variant_name, dataset_name, local_source, dataset_source, author_name, cited_source_link`; unknown values are `NA`. `local_source` links to the exact folder or file in the repository. Built from the registry and the VRP-REP catalogue by `evrp index --write`, which never overwrites hand-edited cells (it only fills `NA`), keeps hand-added rows and refreshes the numbers in the README. The data workflows run it before they commit.
+- **README rewritten** for newcomers: numbers, quick start, how to read the index, finding data by variant, what exists, work done, goals, contributing.
+- **pip package**: `evrp-benchmark-datasets` (import `evrp_bench`, command `evrp`, no dependencies, version read from `VERSION`). New `evrp fetch` downloads datasets from GitHub into a local folder (`$EVRP_DATA_HOME` or the user cache); all commands then work on that folder like in a checkout. `evrp --version`.
+- **Release workflow** `release.yml` for PyPI / TestPyPI: manual trigger only, owner-only, approval through GitHub Environments, Trusted Publishing (no stored tokens), tests and `twine check` before upload. `tests/test_packaging.py` fails if an automatic trigger or a stored token is added. Guide: `docs/RELEASING.md`.
+- **Contributing**: rewritten `CONTRIBUTING.md` with a no-technical-skills route (Discussions / issues), developer guide and an ideas list; new issue forms (correction, idea) and a Discussions link in the issue chooser. Operational documentation moved to `docs/WORKFLOWS.md`.
+- Tests: 86 in the supplied snapshot.
+
+
 ## 0.8.0 — 2026-12-02
 
 Simplification requested after the first real data run, plus the CI fix.

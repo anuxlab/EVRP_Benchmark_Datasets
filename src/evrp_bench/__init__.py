@@ -12,6 +12,7 @@ _EXPORTS = {
     "build_cards": "cards", "load_cards": "cards", "check_cards": "cards", "write_cards": "cards",
     "to_json": "export", "to_cvrp_vrplib": "export", "bibtex_for": "export",
     "Instance": "model", "Node": "model", "Vehicle": "model",
+    "build_index": "index", "write_index": "index", "fetch": "fetch",
     "list_variants": "variants", "list_by_variant": "variants",
     "list_vrprep_instances": "vrprep", "list_vrprep_datasets": "vrprep", "list_vrprep_variants": "vrprep",
     "load_vrprep": "vrprep", "read_instance": "vrprep", "norm_variant": "vrprep",

@@ -98,13 +98,17 @@ jobs:
           if-no-files-found: ignore
           retention-days: 30
 
+      - name: Refresh the dataset index and the numbers in the README
+        if: success() && inputs.mode != 'plan'
+        run: PYTHONPATH=src python -m evrp_bench.cli index --write
+
       - name: Commit and push directly to the branch
         if: success() && inputs.mode != 'plan'
         run: |
           set -e
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A data/raw data/vrprep
+          git add -A data/raw data/vrprep data/dataset_index.csv data/dataset_index.json README.md
           if git diff --cached --quiet; then echo "Nothing to commit"; exit 0; fi
           git -c core.quotepath=false diff --cached --name-only > /tmp/changed.txt
           git reset -q

@@ -120,7 +120,8 @@ jobs:
           set -e
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A data/raw data/registry/evrp_dataset_registry.json data/acquisition_status.csv data/manifest.json README.md
+          PYTHONPATH=src python -m evrp_bench.cli index --write
+          git add -A data/raw data/registry/evrp_dataset_registry.json data/acquisition_status.csv data/manifest.json data/dataset_index.csv data/dataset_index.json README.md
           if git diff --cached --quiet; then echo "Nothing to commit"; exit 0; fi
           git commit -q -m "data: acquire and validate ${{ inputs.dataset }} (run ${{ github.run_id }})"
           for i in 1 2 3; do

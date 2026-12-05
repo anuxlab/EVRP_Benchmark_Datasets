@@ -1,0 +1,21 @@
+name: Idea or feature request
+description: Tell us what would make this project more useful for research or industry work.
+title: "[IDEA] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What are you trying to do?
+      placeholder: "For example: compare my solver on all datasets with time windows."
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help?
+  - type: dropdown
+    id: who
+    attributes:
+      label: You are mostly
+      options: [Researcher, Student, Industry / logistics practitioner, Software developer, Other]

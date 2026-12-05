@@ -1,0 +1,28 @@
+name: Correction (author, citation, link, variant name)
+description: Something in the dataset index or the data is wrong or missing. No technical knowledge needed.
+title: "[FIX] "
+labels: ["datasets"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you! Just tell us what you noticed. The maintainers make the change, you do not need to edit anything.
+  - type: input
+    id: dataset
+    attributes:
+      label: Which dataset?
+      placeholder: Name, or the row number (sl_no) in data/dataset_index.csv
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What is wrong or missing?
+      placeholder: For example the author name, the paper, a link, the variant name, or a file that does not open.
+    validations:
+      required: true
+  - type: textarea
+    id: correct
+    attributes:
+      label: What should it say? (if you know)
+      description: Include a link to the paper, DOI or page that confirms it.

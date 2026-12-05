@@ -1,0 +1,134 @@
+name: Release to PyPI (maintainer only)
+
+# Who can run this?  Nobody else.
+#  1. It can only be started by hand (workflow_dispatch) - there is no push / pull_request / release trigger.
+#  2. GitHub lets only people with write access to this repository start a manual run; the first job additionally requires
+#     that the person is the repository owner.
+#  3. Publishing happens in a GitHub Environment (pypi / testpypi) that you configure with *required reviewers*, so every
+#     release needs an explicit approval click, even from you.
+#  4. PyPI trusts this exact repository + workflow + environment (Trusted Publishing); no API token is stored anywhere.
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Where to publish. Try testpypi first."
+        required: true
+        type: choice
+        options: [testpypi, pypi]
+        default: testpypi
+      confirm_version:
+        description: "Type the version from the VERSION file (safety check)"
+        required: true
+        type: string
+      github_release:
+        description: "Also create a GitHub Release and tag (only when publishing to pypi)"
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build and check
+    if: github.actor == github.repository_owner
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+
+      - name: Check the version you typed
+        id: ver
+        env:
+          CONFIRM: ${{ inputs.confirm_version }}
+        run: |
+          VERSION="$(tr -d '[:space:]' < VERSION)"
+          echo "VERSION file: $VERSION"
+          if [ "$CONFIRM" != "$VERSION" ]; then
+            echo "::error::You typed '$CONFIRM' but the VERSION file says '$VERSION'."
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Run the tests
+        run: |
+          python -m pip install --upgrade pip pytest build twine
+          PYTHONPATH=src python -m pytest -q
+
+      - name: Build the sdist and wheel
+        run: python -m build
+
+      - name: Check the distributions
+        run: |
+          python -m twine check --strict dist/*
+          ls -l dist
+          test "$(ls dist/*.whl | wc -l)" = "1"
+          ls dist | grep -q "${{ steps.ver.outputs.version }}"
+
+      - name: Upload the distributions
+        uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist/
+          retention-days: 7
+
+  publish:
+    name: Publish to ${{ inputs.target }}
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: ${{ inputs.target }}
+    permissions:
+      id-token: write            # Trusted Publishing (OIDC): no stored token
+    steps:
+      - name: Download the distributions
+        uses: actions/download-artifact@v5
+        with:
+          name: dist
+          path: dist/
+
+      - name: Publish to TestPyPI
+        if: inputs.target == 'testpypi'
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          repository-url: https://test.pypi.org/legacy/
+
+      - name: Publish to PyPI
+        if: inputs.target == 'pypi'
+        uses: pypa/gh-action-pypi-publish@release/v1
+
+  github-release:
+    name: GitHub Release
+    needs: [build, publish]
+    if: inputs.github_release && inputs.target == 'pypi'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Download the distributions
+        uses: actions/download-artifact@v5
+        with:
+          name: dist
+          path: dist/
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: gh release create "v$VERSION" dist/* --title "evrp-benchmark-datasets $VERSION" --generate-notes

@@ -1,0 +1,76 @@
+{
+  "version": 1,
+  "note": "Public benchmark sources beyond VRP-REP and the EVRP registry. Each source is stored in its own folder under data/raw/ and gets rows in data/dataset_index.csv. 'verified' means the source and its access method were checked; unverified ones only run when named explicitly. Always check the terms of use of a source before redistributing its files.",
+  "sources": [
+    {
+      "id": "PUB-001",
+      "name": "CVRPLIB - capacitated VRP instance sets with best-known solutions",
+      "variant": "CVRP",
+      "folder": "CVRPLIB_CVRP",
+      "adapter": "vrplib",
+      "vrp_type": "cvrp",
+      "with_solutions": true,
+      "authors": "Eduardo Uchoa, Diego Pecin, Artur Pessoa, Marcus Poggi, Thibaut Vidal, Anand Subramanian",
+      "citation": "Uchoa, E. et al. (2017). New benchmark instances for the Capacitated Vehicle Routing Problem. European Journal of Operational Research 257(3), 845-858.",
+      "cited_source_link": "https://doi.org/10.1016/j.ejor.2016.08.012",
+      "source_url": "https://galgos.inf.puc-rio.br/cvrplib/en/cvrp",
+      "verified": true
+    },
+    {
+      "id": "PUB-002",
+      "name": "CVRPLIB - VRP with time windows instance sets",
+      "variant": "VRPTW",
+      "folder": "CVRPLIB_VRPTW",
+      "adapter": "vrplib",
+      "vrp_type": "vrptw",
+      "with_solutions": true,
+      "authors": "NA",
+      "citation": "CVRPLIB VRPTW instance sets (PUC-Rio); see the site for the original source of each set",
+      "cited_source_link": "https://galgos.inf.puc-rio.br/cvrplib/en/vrptw",
+      "source_url": "https://galgos.inf.puc-rio.br/cvrplib/en/vrptw",
+      "verified": true
+    },
+    {
+      "id": "PUB-003",
+      "name": "EURO Meets NeurIPS 2022 Vehicle Routing Competition - real-world VRPTW instances (ORTEC)",
+      "variant": "VRPTW",
+      "folder": "EURO-NeurIPS-2022_VRPTW",
+      "adapter": "git",
+      "repo": "https://github.com/ortec/euro-neurips-vrp-2022-quickstart.git",
+      "path": "instances",
+      "authors": "ORTEC (organisers: Wouter Kool, Joaquim Gromicho)",
+      "citation": "EURO Meets NeurIPS 2022 Vehicle Routing Competition, quickstart instances (ORTEC)",
+      "cited_source_link": "https://github.com/ortec/euro-neurips-vrp-2022-quickstart",
+      "source_url": "https://github.com/ortec/euro-neurips-vrp-2022-quickstart",
+      "verified": true
+    },
+    {
+      "id": "PUB-004",
+      "name": "OR-Library - uncapacitated p-median problems (pmed1-pmed40)",
+      "variant": "p-median",
+      "folder": "ORLIB_p-median",
+      "adapter": "files",
+      "url_template": "http://people.brunel.ac.uk/~mastjjb/jeb/orlib/files/pmed{n}.txt",
+      "range": [1, 40],
+      "authors": "J. E. Beasley",
+      "citation": "Beasley, J.E. (1985). A note on solving large p-median problems. European Journal of Operational Research 21, 270-273. Beasley, J.E. (1990). OR-Library: distributing test problems by electronic mail. Journal of the Operational Research Society 41(11), 1069-1072.",
+      "cited_source_link": "https://doi.org/10.1057/jors.1990.166",
+      "source_url": "https://people.brunel.ac.uk/~mastjjb/jeb/orlib/pmedinfo.html",
+      "verified": false
+    },
+    {
+      "id": "PUB-005",
+      "name": "MDPLIB 2.0 - maximum diversity and dispersion (max-min) benchmark instances",
+      "variant": "p-dispersion",
+      "folder": "MDPLIB-2.0_p-dispersion",
+      "adapter": "page_links",
+      "page": "https://www.uv.es/rmarti/paper/mdp.html",
+      "link_text": "Download MDPLIB 2.0",
+      "authors": "Rafael Marti, Abraham Duarte, Anna Martinez-Gavara, Jesus Sanchez-Oro",
+      "citation": "Marti, R., Duarte, A., Martinez-Gavara, A., Sanchez-Oro, J. (2021). The MDPLIB 2.0 Library of Benchmark Instances for Diversity Problems. University of Valencia.",
+      "cited_source_link": "https://www.uv.es/rmarti/paper/mdp.html",
+      "source_url": "https://www.uv.es/rmarti/paper/mdp.html",
+      "verified": false
+    }
+  ]
+}

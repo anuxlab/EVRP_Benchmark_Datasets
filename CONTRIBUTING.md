@@ -35,14 +35,60 @@ python -m pytest -q
 ```
 
 - Python 3.10 or newer; the package has no runtime dependencies (keep it that way unless there is a strong reason).
-- Run the tests before every pull request. They are fast, and they check the dataset index, the file readers, the workflows and the packaging.
+- Run the tests before every pull request. They check the dataset index, the file readers, the workflows and the packaging.
 - Write code that also runs on Python 3.10 and 3.11 (the automation uses 3.11): for example, no backslashes inside f-string expressions.
-- After changing datasets, run `evrp index --write` so `data/dataset_index.csv`, `data/dataset_index.json` and the numbers in the README stay current (the workflows do this automatically when they add data).
+- After changing datasets, run `evrp index --write` so `data/dataset_index.csv`, `data/dataset_index.json` and the badges in the README stay current (the workflows do this automatically when they add data).
+
+### Work without downloading the datasets (sparse checkout)
+
+`data/raw/` holds every dataset and keeps growing, so you usually do not want a full copy of it just to edit code, documentation or the index. Git can download only what you need. These commands were tested with Git 2.43; use Git 2.37 or newer.
+
+**Option A - everything except the dataset folders** (code, docs, workflows, the index, and `data/raw/README.md`):
+
+```bash
+git clone --filter=blob:none --no-checkout https://github.com/anuxlab/EVRP_Benchmark_Datasets.git
+cd EVRP_Benchmark_Datasets
+git sparse-checkout init --no-cone
+git sparse-checkout set '/*' '!/data/raw/*/'
+git checkout main
+```
+
+**Option B - only the parts you name** (smallest download):
+
+```bash
+git clone --filter=blob:none --sparse https://github.com/anuxlab/EVRP_Benchmark_Datasets.git
+cd EVRP_Benchmark_Datasets
+git sparse-checkout set src tests docs .github data/registry data/vrprep
+```
+
+Files that sit directly in a chosen folder's parents (the root files, and `data/dataset_index.csv`) are included automatically in this mode.
+
+**Add one dataset folder when you need it, and remove it again:**
+
+```bash
+git sparse-checkout add data/raw/VRPREP_CVRP_2014-0001_augerat-set-a     # download just this dataset
+git sparse-checkout set '/*' '!/data/raw/*/'                              # back to Option A (frees the disk space)
+git sparse-checkout disable                                               # get everything (a full copy)
+```
+
+**Commit and push as usual** - only the files you changed are involved, and nothing is downloaded for the folders you left out:
+
+```bash
+git switch -c fix-author-names
+# edit data/dataset_index.csv or data/raw/README.md ...
+git add data/dataset_index.csv data/raw/README.md
+git commit -m "index: fill in authors for the Augerat sets"
+git push origin fix-author-names          # maintainers: push to a branch; everyone else: push to your fork (below)
+```
+
+**If you do not have write access**, fork first (the *Fork* button on GitHub, or `gh repo fork --clone=false anuxlab/EVRP_Benchmark_Datasets`), then use your fork's address in the `git clone` line above and open a pull request from your branch.
+
+**Smallest of all - no Git at all:** open a file such as `data/dataset_index.csv` on GitHub, click the pencil icon, edit and choose *Propose changes*.
 
 ### Adding a dataset
 
 1. Open a Discussion or an issue with the dataset name, source link, authors and paper (or fill the "Dataset source proposal" issue form).
-2. A maintainer adds the dataset: the files go into `data/raw/` (VRP-REP files are named `VRPREP_<VARIANT>_<id>_<name>.<ext>`), a row appears in the index, and `data/raw/README.md` gets its line.
+2. A maintainer adds the dataset: its files go into their own folder under `data/raw/` (VRP-REP datasets: `VRPREP_<VARIANT>_<id>_<slug>/`), a row appears in the index, and `data/raw/README.md` gets its line. Public sources can also be added to `acquisition/public_sources.json` so the **Public datasets** workflow fetches them.
 3. If the format is new, a reader is added to `src/evrp_bench/` with tests that use two or three real files.
 
 ### Pull requests

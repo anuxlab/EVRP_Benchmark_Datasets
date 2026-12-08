@@ -8,7 +8,7 @@ Files written (by ``evrp index --write``):
 
 Unknown values are written as ``NA``. Cells you edit by hand are never overwritten: the generator only fills cells that are
 ``NA`` (set a cell back to ``NA`` to let it be filled again). ``local_source`` always reflects what is really in the repository.
-Rows you add by hand are kept. The numbers between the ``INDEX-STATS`` markers of README.md are refreshed at the same time.
+Rows you add by hand are kept. The count badges between the ``INDEX-BADGES`` markers of README.md are refreshed at the same time.
 """
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ CSV_PATH = Path("data") / "dataset_index.csv"
 JSON_PATH = Path("data") / "dataset_index.json"
 DATA_EXT = {".evrp", ".txt", ".xml", ".csv", ".vrp", ".dat", ".tsp", ".sol", ".zip", ".json"}
 SKIP_NAMES = {"dataset.json", "README.md", "checksums.sha256", ".gitkeep"}
-STATS_START, STATS_END = "<!-- INDEX-STATS:START -->", "<!-- INDEX-STATS:END -->"
+STATS_START, STATS_END = "<!-- INDEX-BADGES:START -->", "<!-- INDEX-BADGES:END -->"
 
 
 def _blob(path: str, repo_url=REPO_URL, branch=BRANCH) -> str:
@@ -104,34 +104,67 @@ def _authors_from_reference(text: str) -> str:
 
 def _vrprep_rows(root: Path, repo_url, branch) -> list:
     cat = vr.load_catalogue(root)
-    if cat.get("origin") != "harvested":              # the offline seed is a list of names only, not datasets of this repository
-        return []
-    by_id = {}
+    catalogued = cat["datasets"] if cat.get("origin") == "harvested" else []   # the offline seed is only a list of names
+    by_id, folders = {}, vr.local_folders(root)
     for f in vr.local_files(root):
         by_id.setdefault(f["id"], []).append(f)
-    rows = []
-    for d in cat["datasets"]:
-        files = by_id.get(d["vrprep_id"], [])
+
+    def local(vid):
+        files = by_id.get(vid, [])
         paths = [f["path"].relative_to(root).as_posix() for f in files]
+        if vid in folders:
+            return _tree(f"data/raw/{folders[vid]}", repo_url, branch), paths
+        return (_blob(paths[0], repo_url, branch) if paths else NA), paths
+
+    rows, seen = [], set()
+    for d in catalogued:
+        seen.add(d["vrprep_id"])
+        link, paths = local(d["vrprep_id"])
         refs = d.get("references") or []
         texts = [r.get("text", "").strip() for r in refs if r.get("text", "").strip()]
         links = [r.get("url") or NA for r in refs if r.get("text", "").strip()]
-        variants = d.get("variants") or []
-        for v in (variants or [NA]):
+        for v in (d.get("variants") or [NA]):
             rows.append({
                 "variant_name": vr.norm_variant(v) if v != NA else NA,
                 "dataset_name": d["title"],
-                "local_source": _blob(paths[0], repo_url, branch) if paths else NA,
+                "local_source": link,
                 "dataset_source": " | ".join(texts) or NA,
                 "author_name": " | ".join(_authors_from_reference(t) for t in texts) if texts else NA,
                 "cited_source_link": " | ".join(links) or NA,
                 "dataset_id": f"VRPREP-{d['vrprep_id']}", "files": paths})
+    for vid, by in sorted(by_id.items()):                                       # stored here but not in the catalogue
+        if vid in seen:
+            continue
+        link, paths = local(vid)
+        info = vr.parse_folder_name(folders[vid]) if vid in folders else None
+        slug = (info or {}).get("slug")
+        name = slug.replace("-", " ").strip() if slug else vid
+        rows.append({"variant_name": by[0]["variant"], "dataset_name": f"{name} (VRP-REP {vid})", "local_source": link,
+                     "dataset_source": NA, "author_name": NA, "cited_source_link": NA,
+                     "dataset_id": f"VRPREP-{vid}", "files": paths})
+    return rows
+
+
+def _public_rows(root: Path, repo_url, branch) -> list:
+    """Sources listed in acquisition/public_sources.json (stored in their own folder under data/raw)."""
+    cfg = root / "acquisition" / "public_sources.json"
+    if not cfg.exists():
+        return []
+    rows = []
+    for src in json.loads(cfg.read_text())["sources"]:
+        folder = f"data/raw/{src['folder']}"
+        files = [p.relative_to(root).as_posix() for p in sorted((root / folder).rglob("*")) if p.is_file() and not p.name.lower().startswith("readme")] \
+            if (root / folder).is_dir() else []
+        rows.append({"variant_name": src["variant"], "dataset_name": src["name"],
+                     "local_source": _tree(folder, repo_url, branch) if files else NA,
+                     "dataset_source": _na(src.get("citation")), "author_name": _na(src.get("authors")),
+                     "cited_source_link": _na(src.get("cited_source_link")), "dataset_id": src["id"], "files": files})
     return rows
 
 
 def generated_rows(root=None, repo_url=REPO_URL, branch=BRANCH) -> list:
     root = repo_root(root)
-    return _evrp_rows(root, repo_url, branch) + _vrprep_rows(root, repo_url, branch)
+    return _evrp_rows(root, repo_url, branch) + _vrprep_rows(root, repo_url, branch) + _public_rows(root, repo_url, branch)
 
 
 def _read_csv(path: Path) -> list:
@@ -187,12 +220,18 @@ def stats(rows: list) -> dict:
     return {"variants": len(variants), "datasets": len(ids), "datasets_with_files": len(with_files), "files": len(files)}
 
 
-def _stats_block(s: dict) -> str:
-    return (f"{STATS_START}\n"
-            f"| Problem variants | Datasets listed | Datasets stored in this repository | Data files available |\n"
-            f"|:---:|:---:|:---:|:---:|\n"
-            f"| **{s['variants']}** | **{s['datasets']}** | **{s['datasets_with_files']}** | **{s['files']:,}** |\n"
-            f"{STATS_END}")
+def _badge(label: str, value, color: str, link: str) -> str:
+    lab = label.replace("-", "--").replace("_", "__").replace(" ", "_")
+    return f"[![{label}: {value}](https://img.shields.io/badge/{lab}-{value}-{color})]({link})"
+
+
+def _stats_block(s: dict, repo_url=REPO_URL, branch=BRANCH) -> str:
+    link = f"{repo_url}/blob/{branch}/data/dataset_index.csv"
+    badges = [_badge("total datasets", s["datasets"], "1f6feb", link),
+              _badge("problem variants", s["variants"], "8250df", link),
+              _badge("stored in repo", s["datasets_with_files"], "2da44e", link),
+              _badge("data files", s["files"], "bf8700", link)]
+    return f"{STATS_START}\n" + "\n".join(badges) + f"\n{STATS_END}"
 
 
 def write_index(root=None, repo_url=REPO_URL, branch=BRANCH, update_readme=True) -> dict:
@@ -212,5 +251,5 @@ def write_index(root=None, repo_url=REPO_URL, branch=BRANCH, update_readme=True)
         text = readme.read_text(encoding="utf-8")
         if STATS_START in text and STATS_END in text:
             a, b = text.index(STATS_START), text.index(STATS_END) + len(STATS_END)
-            readme.write_text(text[:a] + _stats_block(s) + text[b:], encoding="utf-8")
+            readme.write_text(text[:a] + _stats_block(s, repo_url, branch) + text[b:], encoding="utf-8")
     return s

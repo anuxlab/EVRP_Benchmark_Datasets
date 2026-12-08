@@ -17,7 +17,7 @@ from pathlib import Path
 import pytest
 
 from evrp_bench import vrprep as vr
-from evrp_bench.vrprep import (norm_variant, flat_name, parse_flat_name, instance_id, read_instance, list_vrprep_instances,
+from evrp_bench.vrprep import (norm_variant, flat_name, parse_flat_name, folder_name, parse_folder_name, instance_id, read_instance, list_vrprep_instances,
                                list_vrprep_datasets, list_vrprep_variants, load_vrprep, local_ids)
 from evrp_bench.variants import list_variants, list_by_variant
 from evrp_bench.cli import main as cli
@@ -47,12 +47,20 @@ def make_root(tmp_path):
     return root
 
 
-def put(root, variant, vid, name, xml, ext="xml"):
-    (root / "data/raw" / flat_name(variant, vid, name, ext)).write_text(xml)
+def put(root, variant, vid, name, xml, ext="xml", slug="", flat=False):
+    """Store a file in the dataset's own folder (or, with flat=True, directly in data/raw like earlier versions)."""
+    if flat:
+        (root / "data/raw" / flat_name(variant, vid, name, ext)).write_text(xml)
+        return
+    folder = root / "data/raw" / folder_name(variant, vid, slug)
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / f"{name}.{ext}").write_text(xml)
 
 
 def raw_files(root):
-    return sorted(p.name for p in (root / "data/raw").iterdir() if p.is_file())
+    """Every file below data/raw as a relative path (folders appear as the first path part)."""
+    base = root / "data/raw"
+    return sorted(p.relative_to(base).as_posix() for p in base.rglob("*") if p.is_file())
 
 
 # ------------------------------------------------------------ naming
@@ -60,6 +68,14 @@ def test_variant_normalisation_and_aliases():
     assert norm_variant("vrptw") == "VRPTW" and norm_variant("MC-VRP") == "MC-VRP"
     assert norm_variant("mc_vrp sd") == "MC-VRP-SD" and norm_variant(None) == "UNCLASSIFIED"
     assert norm_variant("EVRPTW") == "E-VRPTW"
+
+
+def test_folder_name_roundtrip():
+    n = folder_name("e-vrp-nl", "2016-0020", "Montoya E-VRP-NL (2016)!")
+    assert n == "VRPREP_E-VRP-NL_2016-0020_montoya-e-vrp-nl-2016"
+    assert parse_folder_name(n) == {"variant": "E-VRP-NL", "id": "2016-0020", "slug": "montoya-e-vrp-nl-2016"}
+    assert folder_name("cvrp", "2014-0001") == "VRPREP_CVRP_2014-0001" and parse_folder_name("VRPREP_CVRP_2014-0001")["slug"] is None
+    assert parse_folder_name("mendeley-evrptw") is None and parse_folder_name("VRPREP_notanid") is None
 
 
 def test_flat_name_roundtrip():
@@ -103,22 +119,25 @@ def test_seed_catalogue_lists_by_variant(tmp_path):
     assert {"CVRP", "CVRPTW", "MDVRP", "PVRP", "DVRP"} <= {r["variant"] for r in list_vrprep_variants(root)}
 
 
-def test_local_listing_is_flat_and_filtered_by_variant(tmp_path):
+def test_local_listing_by_dataset_folder_and_variant(tmp_path):
     root = make_root(tmp_path)
     put(root, "VRPTW", "2099-0001", "a", xml_instance("a", n=5, tw=True))
     put(root, "VRPTW", "2099-0001", "b", xml_instance("b", n=2, tw=True))
     put(root, "CVRP", "2099-0002", "c", xml_instance("c", n=8))
     put(root, "CVRP", "2099-0002", "broken", "<instance>")
     put(root, "CVRP", "2099-0002", "notes", "hello", ext="txt")                    # non-XML files are kept but not listed as instances
-    (root / "data/raw/unrelated.xml").write_text(xml_instance())                    # not a VRP-REP file name: ignored
-    assert len(list_vrprep_instances(root=root)) == 4 and local_ids(root) == {"2099-0001", "2099-0002"}
+    (root / "data/raw/unrelated.xml").write_text(xml_instance())                    # not a VRP-REP name: ignored
+    (root / "data/raw/mendeley-evrptw").mkdir()
+    (root / "data/raw/mendeley-evrptw/x.xml").write_text(xml_instance())            # another dataset's folder: ignored
+    put(root, "CVRP", "2099-0003", "legacy", xml_instance("legacy"), flat=True)     # file stored directly in data/raw by an earlier version
+    assert len(list_vrprep_instances(root=root)) == 5 and local_ids(root) == {"2099-0001", "2099-0002", "2099-0003"}
     assert {i.id for i in list_vrprep_instances(variant="vrptw", root=root)} == {"VRPREP/VRPTW/2099-0001/a", "VRPREP/VRPTW/2099-0001/b"}
     assert [i.id for i in list_vrprep_instances(requests=(4, None), root=root)] == ["VRPREP/CVRP/2099-0002/c", "VRPREP/VRPTW/2099-0001/a"]
-    assert len(list_vrprep_instances(time_windows=True, root=root)) == 2 and len(list_vrprep_instances(valid_only=True, root=root)) == 3
+    assert len(list_vrprep_instances(time_windows=True, root=root)) == 2 and len(list_vrprep_instances(valid_only=True, root=root)) == 4
     assert len(list_vrprep_instances(dataset="2099-0002", root=root)) == 2
     assert load_vrprep("VRPREP/CVRP/2099-0002/c", root).n_requests == 8
     rows = {r["variant"]: r for r in list_vrprep_variants(root)}
-    assert rows["VRPTW"]["local_instances"] == 2 and rows["CVRP"]["local_instances"] == 2
+    assert rows["VRPTW"]["local_instances"] == 2 and rows["CVRP"]["local_instances"] == 3
     assert any(d.get("vrprep_id") == "2099-0002" and d["local_instances"] == 3 for d in list_vrprep_datasets(root=root))
 
 
@@ -360,9 +379,10 @@ def test_download_stores_flat_files_named_by_variant(tmp_path):
         srv.close()
     assert r.returncode == 0, r.stdout + r.stderr
     files = raw_files(root)
-    assert files == ["VRPREP_CVRP_2099-0002_c1.xml", "VRPREP_VRPTW_2099-0001_readme.txt", "VRPREP_VRPTW_2099-0001_sub-tw2.xml",
-                     "VRPREP_VRPTW_2099-0001_tw1.xml"]                               # flat, primary variant in the name, subfolder flattened
-    assert not [p for p in (root / "data/raw").iterdir() if p.is_dir()]               # no sub-folders, no metadata files anywhere
+    assert files == ["VRPREP_CVRP_2099-0002_second-set/c1.xml",
+                     "VRPREP_VRPTW_2099-0001_open-tw-set/readme.txt", "VRPREP_VRPTW_2099-0001_open-tw-set/sub-tw2.xml",
+                     "VRPREP_VRPTW_2099-0001_open-tw-set/tw1.xml"]                   # one folder per dataset, primary variant in its name
+    assert all(p.is_dir() for p in (root / "data/raw").iterdir()) and all(f.count("/") == 1 for f in files)   # one level, no metadata files
     assert sorted(p.name for p in (root / "data/vrprep").iterdir()) == sorted(["catalogue.json", "seed_catalogue.json", "variants.json"])
     assert not (root / "escape.xml").exists()                                          # the evil archive failed safely
     res = {x["vrprep_id"]: x for x in json.loads((root / "stage/results.json").read_text())}
@@ -396,7 +416,7 @@ def test_large_files_are_skipped_and_everything_else_is_kept(tmp_path):
     finally:
         srv.close()
     assert r.returncode == 0, r.stdout + r.stderr
-    assert raw_files(root) == ["VRPREP_CVRP_2099-0006_small.xml"]
+    assert raw_files(root) == ["VRPREP_CVRP_2099-0006_big-file-set/small.xml"]
     assert "Large files skipped" in r.stdout and "big.xml" in r.stdout
     r2 = None
     srv = Server(SITE)
@@ -405,7 +425,7 @@ def test_large_files_are_skipped_and_everything_else_is_kept(tmp_path):
         r2 = harvest(root, "download", "--dataset", "2099-0006", "--redownload", "--max-file-mb", "50")
     finally:
         srv.close()
-    assert "VRPREP_CVRP_2099-0006_big.xml" in raw_files(root)
+    assert "VRPREP_CVRP_2099-0006_big-file-set/big.xml" in raw_files(root)
 
 
 def test_seed_catalogue_triggers_discovery_first(tmp_path):
@@ -416,7 +436,7 @@ def test_seed_catalogue_triggers_discovery_first(tmp_path):
     finally:
         srv.close()
     assert r.returncode == 0, r.stdout + r.stderr
-    assert "running discovery first" in r.stdout and raw_files(root) == ["VRPREP_CVRP_2099-0002_c1.xml"]
+    assert "running discovery first" in r.stdout and raw_files(root) == ["VRPREP_CVRP_2099-0002_second-set/c1.xml"]
 
 
 def test_download_fails_clearly_when_discovery_finds_nothing(tmp_path):
@@ -451,32 +471,40 @@ def test_browser_fallback_downloads_what_plain_http_cannot(tmp_path):
     finally:
         srv.close()
     assert r.returncode == 0, r.stdout + r.stderr
-    assert raw_files(root) == ["VRPREP_VRPTW_2098-0001_a1.xml"]
+    assert raw_files(root) == ["VRPREP_VRPTW_2098-0001_auth-set-1/a1.xml"]
     res = json.loads((root / "stage/results.json").read_text())[0]
     assert res["status"] == "stored" and res["attempts"][0]["status"] == 401        # plain HTTP failed first, the browser worked
 
 
-# ------------------------------------------------------------ migration of the earlier nested layout
-def test_flatten_migrates_the_nested_layout_and_removes_its_extras(tmp_path):
+# ------------------------------------------------------------ moving earlier layouts into dataset folders
+def test_organize_moves_flat_and_nested_files_into_dataset_folders(tmp_path):
     root = make_root(tmp_path)
-    nested = root / "data/raw/vrp-rep/TWAVRP/2020-0004_twavrp-set"
+    (root / "data/vrprep/catalogue.json").write_text(json.dumps({"origin": "harvested", "datasets": [
+        {"vrprep_id": "2014-0001", "title": "Augerat set A", "variants": ["cvrp"]}]}))
+    put(root, "CVRP", "2014-0001", "A-n32", xml_instance("a"), flat=True)                 # files directly in data/raw
+    put(root, "CVRP", "2014-0001", "A-n33", xml_instance("b"), flat=True)
+    put(root, "CVRP", "2014-0001", "sub-A-n34", xml_instance("c"), flat=True)
+    nested = root / "data/raw/vrp-rep/TWAVRP/2020-0004_twavrp-set"                        # the layout of 0.6 / 0.7
     (nested / "sub").mkdir(parents=True)
     (nested / "TWAVRP_126.xml").write_text(xml_instance("t"))
     (nested / "sub/TWAVRP_127.xml").write_text(xml_instance("t2"))
     (nested / "SOURCE.json").write_text("{}")
     (root / "data/raw/vrp-rep/NOTICE.md").write_text("x")
-    (root / "data/raw/vrp-rep/README.md").write_text("x")
     for n in ("inventory.csv", "references.json", "LICENCE_REVIEW.csv", "CITATIONS.md"):
         (root / "data/vrprep" / n).write_text("x")
     (root / "data/vrprep/manual").mkdir(exist_ok=True)
     (root / "data/vrprep/manual/README.md").write_text("x")
-    r = harvest(root, "flatten")
-    assert r.returncode == 0 and "moved 2 file(s)" in r.stdout, r.stdout + r.stderr
-    assert raw_files(root) == ["VRPREP_TWAVRP_2020-0004_TWAVRP_126.xml", "VRPREP_TWAVRP_2020-0004_sub-TWAVRP_127.xml"]
+    r = harvest(root, "organize")
+    assert r.returncode == 0 and "moved 5 file(s)" in r.stdout, r.stdout + r.stderr
+    assert raw_files(root) == ["VRPREP_CVRP_2014-0001_augerat-set-a/A-n32.xml", "VRPREP_CVRP_2014-0001_augerat-set-a/A-n33.xml",
+                               "VRPREP_CVRP_2014-0001_augerat-set-a/sub-A-n34.xml",
+                               "VRPREP_TWAVRP_2020-0004_twavrp-set/TWAVRP_126.xml", "VRPREP_TWAVRP_2020-0004_twavrp-set/sub-TWAVRP_127.xml"]
     assert not (root / "data/raw/vrp-rep").exists() and not (root / "data/vrprep/manual").exists()
     assert not any((root / "data/vrprep" / n).exists() for n in ("inventory.csv", "references.json", "LICENCE_REVIEW.csv", "CITATIONS.md"))
     assert {i.id for i in list_vrprep_instances(variant="twavrp", root=root)} == {"VRPREP/TWAVRP/2020-0004/TWAVRP_126", "VRPREP/TWAVRP/2020-0004/sub-TWAVRP_127"}
-    assert harvest(root, "flatten").returncode == 0                                   # idempotent
+    assert len(list_vrprep_instances(variant="cvrp", root=root)) == 3
+    again = harvest(root, "organize")
+    assert again.returncode == 0 and "moved 0 file(s)" in again.stdout                    # idempotent
 
 
 # ------------------------------------------------------------ CLI

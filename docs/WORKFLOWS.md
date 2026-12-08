@@ -8,7 +8,8 @@ pull requests from contributors.
 
 | Workflow | Purpose |
 |---|---|
-| `vrprep-acquisition.yml` ("VRP-REP data") | download / discover / plan / flatten the VRP-REP datasets into `data/raw/`, refresh the index, commit |
+| `vrprep-acquisition.yml` ("VRP-REP data") | download / discover / plan / organize the VRP-REP datasets (one folder each in `data/raw/`), refresh the index, commit |
+| `public-datasets.yml` ("Public datasets") | fetch the sources in `acquisition/public_sources.json` (CVRPLIB, EURO-NeurIPS 2022, OR-Library, ...), refresh the index, commit |
 | `dataset-acquisition.yml` | fetch one registered EVRP dataset, run the tests, commit when its licence allows |
 | `dataset-smoke-tests.yml`, `custom-benchmark-validation.yml` | validate the files that are stored |
 | `pr-validation.yml` | checks on pull requests |

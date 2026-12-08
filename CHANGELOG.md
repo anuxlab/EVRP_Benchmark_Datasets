@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.10.0 — 2026-12-04
+
+- **One folder per dataset again.** VRP-REP datasets are stored as `data/raw/VRPREP_<VARIANT>_<vrprep-id>_<slug>/<file>`, like the other datasets, instead of loose files in `data/raw/`. The reader still recognises loose files from earlier versions.
+- **New workflow mode `organize`** (VRP-REP data): moves files stored by earlier versions - loose in `data/raw/` or in the older `data/raw/vrp-rep/...` tree - into dataset folders without downloading anything again, removes the extra metadata files of those layouts, refreshes the index and commits. It replaces the `flatten` mode. `docs/MAINTENANCE.md` also has tested commands for removing the earlier chunked data commits from the branch history, and the safer revert alternative.
+- **Index**: VRP-REP rows now link to the dataset's folder; datasets that are stored in the repository but missing from the catalogue also get a row; the README numbers became **count badges** (total datasets, problem variants, stored in repo, data files) refreshed together with the index. Rows for the public sources below are included.
+- **Public datasets workflow** and `acquisition/public_sources.json`: CVRPLIB (CVRP and VRPTW sets, through the `vrplib` package), the EURO Meets NeurIPS 2022 real-world instances (Git), OR-Library p-median (numbered files) and MDPLIB 2.0 dispersion instances (link on a page). Adapters `vrplib`, `git`, `files`, `zip`, `page_links`; files above the size limit are skipped; results go into the same index. Sources marked unverified run only when named. `docs/DATA_SOURCES.md` lists these and further public sources worth adding.
+- **README rewritten**: the pull-request check badge is gone, replaced by the count badges; clearer structure (quick start, the index, variants, sources, layout, work done, goals, contributing, maintainers, licences).
+- **Contributing**: tested commands for working without downloading the datasets (partial clone and sparse checkout, adding a single dataset folder on demand, commit and push, forks), and the web-editor route.
+- Tests: 97 in the supplied snapshot.
+
+
 ## 0.9.0 — 2026-12-03
 
 - **Main dataset index**: `data/dataset_index.csv` (and `.json`) with the columns `sl_no, variant_name, dataset_name, local_source, dataset_source, author_name, cited_source_link`; unknown values are `NA`. `local_source` links to the exact folder or file in the repository. Built from the registry and the VRP-REP catalogue by `evrp index --write`, which never overwrites hand-edited cells (it only fills `NA`), keeps hand-added rows and refreshes the numbers in the README. The data workflows run it before they commit.

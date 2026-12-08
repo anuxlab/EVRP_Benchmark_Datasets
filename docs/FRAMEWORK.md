@@ -55,7 +55,7 @@ Distances are unrounded Euclidean; travel time is `d / v` (`v = 1` when the sour
 | storage | flat in `data/raw/`: `VRPREP_<VARIANT>_<vrprep-id>_<name>.<ext>` (no sub-folders, no metadata files) |
 | catalogue | `data/vrprep/catalogue.json` (after `discover`); offline seed `seed_catalogue.json`; variant glossary `variants.json` |
 | reader / listing API | `evrp_bench.vrprep`, `evrp_bench.variants` |
-| harvester | `scripts/vrprep_harvest.py` + `.github/workflows/vrprep-acquisition.yml` (modes `download`, `discover`, `plan`, `flatten`) |
+| harvester | `scripts/vrprep_harvest.py` + `.github/workflows/vrprep-acquisition.yml` (modes `download`, `discover`, `plan`, `organize`) |
 
 The harvester fetches only datasets VRP-REP lists as public, tries plain HTTP and then a real browser (the site's download links need JavaScript), skips files above `--max-file-mb`, and commits straight to the branch. The VRP-REP files are not part of `data/evrp.lock.json`.
 

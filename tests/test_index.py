@@ -5,7 +5,7 @@ import shutil
 from pathlib import Path
 
 from evrp_bench import index as ix
-from evrp_bench.vrprep import flat_name
+from evrp_bench.vrprep import flat_name, folder_name
 
 ROOT = Path(__file__).resolve().parents[1]
 XML = "<instance/>"
@@ -36,9 +36,14 @@ def harvested(root, datasets):
     (root / "data/vrprep/catalogue.json").write_text(json.dumps({"origin": "harvested", "datasets": datasets}))
 
 
-def put(root, variant, vid, name):
+def put(root, variant, vid, name, slug="", flat=False):
     (root / "data/raw").mkdir(parents=True, exist_ok=True)
-    (root / "data/raw" / flat_name(variant, vid, name, "xml")).write_text(XML)
+    if flat:
+        (root / "data/raw" / flat_name(variant, vid, name, "xml")).write_text(XML)
+        return
+    folder = root / "data/raw" / folder_name(variant, vid, slug)
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / f"{name}.xml").write_text(XML)
 
 
 # ---------------------------------------------------------------- the committed index
@@ -79,23 +84,23 @@ def test_missing_information_is_na(tmp_path):
 
 
 # ---------------------------------------------------------------- VRP-REP rows
-def test_vrprep_rows_per_variant_with_link_to_first_file(tmp_path):
+def test_vrprep_rows_per_variant_with_link_to_the_dataset_folder(tmp_path):
     root = make_root(tmp_path, with_raw=False)
     harvested(root, [
         {"vrprep_id": "2014-0001", "title": "Augerat set A", "variants": ["cvrp", "vrptw"],
          "references": [{"text": "Augerat, P., Belenguer, J. (1995) Computational results", "url": "https://x.org/ref/1", "doi": None}]},
         {"vrprep_id": "2014-0002", "title": "No info set", "variants": [], "references": []}])
-    put(root, "CVRP", "2014-0001", "A-n32")
-    put(root, "CVRP", "2014-0001", "A-n33")
+    put(root, "CVRP", "2014-0001", "A-n32", slug="Augerat set A")
+    put(root, "CVRP", "2014-0001", "A-n33", slug="Augerat set A")
     ix.write_index(root)
     rows = [r for r in read(root) if r["dataset_name"] in ("Augerat set A", "No info set")]
     assert [(r["variant_name"], r["dataset_name"]) for r in rows] == [("CVRP", "Augerat set A"), ("VRPTW", "Augerat set A"), ("NA", "No info set")]
     a = rows[0]
-    assert a["local_source"] == f"{ix.REPO_URL}/blob/main/data/raw/VRPREP_CVRP_2014-0001_A-n32.xml"
+    assert a["local_source"] == f"{ix.REPO_URL}/tree/main/data/raw/VRPREP_CVRP_2014-0001_augerat-set-a"       # the dataset's folder
     assert a["author_name"] == "Augerat, P., Belenguer, J." and a["cited_source_link"] == "https://x.org/ref/1"
     assert rows[2]["local_source"] == "NA" and rows[2]["dataset_source"] == "NA" and rows[2]["author_name"] == "NA"
     js = [r for r in json.loads((root / ix.JSON_PATH).read_text()) if r["dataset_id"] == "VRPREP-2014-0001"]
-    assert js[0]["file_count"] == 2 and js[0]["files"][0].startswith("data/raw/VRPREP_CVRP_2014-0001_")
+    assert js[0]["file_count"] == 2 and js[0]["files"][0].startswith("data/raw/VRPREP_CVRP_2014-0001_augerat-set-a/")
 
 
 def test_offline_seed_catalogue_adds_no_rows(tmp_path):
@@ -144,11 +149,46 @@ def test_new_catalogue_datasets_are_appended(tmp_path):
     assert len(rows) == n + 1 and rows[-1]["dataset_name"] == "Later set" and rows[-1]["variant_name"] == "MDVRP"
 
 
-# ---------------------------------------------------------------- README numbers
-def test_readme_numbers_are_refreshed_between_the_markers(tmp_path):
+def test_datasets_stored_but_missing_from_the_catalogue_still_get_rows(tmp_path):
+    root = make_root(tmp_path, with_raw=False)
+    harvested(root, [{"vrprep_id": "2014-0001", "title": "Known", "variants": ["cvrp"], "references": []}])
+    put(root, "VRPTW", "2015-0009", "x1", slug="Solomon 100")                              # on disk, not in the catalogue
+    put(root, "CVRP", "2016-0001", "legacy", flat=True)                                    # earlier layout: file directly in data/raw
+    ix.write_index(root)
+    rows = {r["dataset_name"]: r for r in read(root)}
+    solomon = rows["solomon 100 (VRP-REP 2015-0009)"]
+    assert solomon["variant_name"] == "VRPTW" and solomon["local_source"].endswith("/tree/main/data/raw/VRPREP_VRPTW_2015-0009_solomon-100")
+    legacy = rows["2016-0001 (VRP-REP 2016-0001)"]
+    assert legacy["local_source"].endswith("/blob/main/data/raw/VRPREP_CVRP_2016-0001_legacy.xml")
+    assert rows["Known"]["local_source"] == "NA"
+
+
+# ---------------------------------------------------------------- public sources
+def test_public_sources_become_rows_with_folder_links(tmp_path):
+    root = make_root(tmp_path, with_raw=False)
+    (root / "acquisition").mkdir()
+    shutil.copy(ROOT / "acquisition/public_sources.json", root / "acquisition/public_sources.json")
+    ix.write_index(root)
+    rows = {r["dataset_name"]: r for r in read(root)}
+    cvrp = next(r for n, r in rows.items() if n.startswith("CVRPLIB - capacitated"))
+    assert cvrp["variant_name"] == "CVRP" and cvrp["local_source"] == "NA" and "Uchoa" in cvrp["author_name"]
+    assert cvrp["cited_source_link"] == "https://doi.org/10.1016/j.ejor.2016.08.012"
+    vrptw = next(r for n, r in rows.items() if n.startswith("CVRPLIB - VRP with time"))
+    assert vrptw["author_name"] == "NA"
+    f = root / "data/raw/EURO-NeurIPS-2022_VRPTW"
+    f.mkdir()
+    (f / "inst1.txt").write_text("x")
+    ix.write_index(root)
+    row = next(r for r in read(root) if r["dataset_name"].startswith("EURO Meets NeurIPS"))
+    assert row["local_source"] == f"{ix.REPO_URL}/tree/main/data/raw/EURO-NeurIPS-2022_VRPTW"
+
+
+# ---------------------------------------------------------------- README badges
+def test_readme_badges_are_refreshed_between_the_markers(tmp_path):
     root = make_root(tmp_path)
     s = ix.write_index(root)
     text = (root / "README.md").read_text()
-    assert text.startswith("# x") and text.rstrip().endswith("rest")
-    assert f"**{s['variants']}** | **{s['datasets']}** | **{s['datasets_with_files']}** | **109**" in text and "old" not in text
+    assert text.startswith("# x") and text.rstrip().endswith("rest") and "old" not in text
+    assert f"img.shields.io/badge/total_datasets-{s['datasets']}-" in text and f"data_files-{s['files']}-" in text
+    assert "problem_variants-" in text and "stored_in_repo-2-" in text and "dataset_index.csv" in text
     assert s["datasets"] == 15 and s["datasets_with_files"] == 2 and s["files"] == 109

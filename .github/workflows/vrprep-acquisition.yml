@@ -4,10 +4,10 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "discover = refresh the catalogue; download = fetch datasets into data/raw/ (flat files) and commit them; plan = list what would be fetched; flatten = one-off migration of the earlier nested layout"
+        description: "download = fetch datasets, one folder each in data/raw/, and commit; discover = refresh the catalogue; plan = list what would be fetched; organize = one-off: move files stored by earlier versions into dataset folders (no re-download)"
         required: true
         type: choice
-        options: [download, discover, plan, flatten]
+        options: [download, discover, plan, organize]
         default: download
       variant:
         description: "Only these variants, comma separated (e.g. CVRP,VRPTW). Empty = all"
@@ -58,7 +58,7 @@ jobs:
           cache: pip
 
       - name: Install Playwright
-        if: inputs.render && inputs.mode != 'flatten' && inputs.mode != 'plan'
+        if: inputs.render && inputs.mode != 'organize' && inputs.mode != 'plan'
         run: |
           python -m pip install playwright
           python -m playwright install chromium

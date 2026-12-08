@@ -1,12 +1,14 @@
-"""VRP-REP support: flat file naming, XML reader, catalogue and variant listing.
+"""VRP-REP support: per-dataset folders, XML reader, catalogue and variant listing.
 
-Storage is deliberately simple: every VRP-REP file lives directly in ``data/raw/`` (no sub-folders, no per-dataset
-metadata files) and the file name carries what you need to recognise it::
+Every VRP-REP dataset has its own folder directly under ``data/raw/`` - like the other datasets - and the folder name carries
+what you need to recognise it::
 
-    data/raw/VRPREP_<VARIANT>_<vrprep-id>_<original-name>.<ext>        e.g. VRPREP_VRPTW_2014-0012_C101.xml
+    data/raw/VRPREP_<VARIANT>_<vrprep-id>_<dataset-slug>/<original-file-name>.<ext>
+    e.g.  data/raw/VRPREP_VRPTW_2014-0012_solomon-100/C101.xml
 
-Instance id: ``VRPREP/<VARIANT>/<vrprep-id>/<original-name>``. A dataset that belongs to several variants is stored once,
-under its first variant; the catalogue (``data/vrprep/catalogue.json``) lists all of them.
+Instance id: ``VRPREP/<VARIANT>/<vrprep-id>/<file-name-without-extension>``. A dataset that belongs to several variants is stored
+once, under its first variant; the catalogue (``data/vrprep/catalogue.json``) lists all of them. (Files stored directly in
+``data/raw/`` as ``VRPREP_<VARIANT>_<id>_<name>.<ext>`` by earlier versions are still recognised; ``organize`` moves them.)
 """
 from __future__ import annotations
 
@@ -23,7 +25,8 @@ RAW = Path("data") / "raw"
 CATALOGUE = Path("data") / "vrprep" / "catalogue.json"
 SEED = Path("data") / "vrprep" / "seed_catalogue.json"
 VARIANTS = Path("data") / "vrprep" / "variants.json"
-FLAT_RE = re.compile(r"^VRPREP_(?P<variant>[A-Z0-9][A-Z0-9\-]*?)_(?P<id>\d{4}-\d{4})_(?P<name>.+)\.(?P<ext>[A-Za-z0-9]+)$")
+FLAT_RE = re.compile(r"^VRPREP_(?P<variant>[A-Z0-9][A-Z0-9\-]*?)_(?P<id>\d{4}-\d{4})_(?P<name>.+)\.(?P<ext>[A-Za-z0-9]+)$")      # earlier layout
+FOLDER_RE = re.compile(r"^VRPREP_(?P<variant>[A-Z0-9][A-Z0-9\-]*?)_(?P<id>\d{4}-\d{4})(?:_(?P<slug>.+))?$")
 
 
 # ---------------------------------------------------------------- naming
@@ -38,7 +41,24 @@ def norm_variant(label: Optional[str]) -> str:
     return ALIASES.get(s, s) if s else "UNCLASSIFIED"
 
 
+def slugify(text: str, maxlen: int = 48) -> str:
+    s = re.sub(r"[^a-z0-9]+", "-", (text or "").lower()).strip("-")
+    return s[:maxlen].strip("-")
+
+
+def folder_name(variant: str, vrprep_id: str, title: str = "") -> str:
+    """Folder of one dataset: VRPREP_<VARIANT>_<id>_<slug> (the slug is left out when the title is unknown)."""
+    slug = slugify(title)
+    return f"VRPREP_{norm_variant(variant)}_{vrprep_id}" + (f"_{slug}" if slug else "")
+
+
+def parse_folder_name(name: str):
+    m = FOLDER_RE.match(name)
+    return m.groupdict() if m else None
+
+
 def flat_name(variant: str, vrprep_id: str, name: str, ext: str) -> str:
+    """File name used by earlier versions (file directly in data/raw)."""
     return f"VRPREP_{norm_variant(variant)}_{vrprep_id}_{name}.{ext.lstrip('.')}"
 
 
@@ -184,20 +204,42 @@ def load_catalogue(root=None) -> dict:
 
 
 def local_files(root=None) -> list:
-    """Every VRP-REP file in data/raw (top level only), parsed from its name."""
+    """Every VRP-REP file below data/raw: inside dataset folders, plus (legacy) files directly in data/raw."""
     base = repo_root(root) / RAW
     out = []
     if not base.exists():
         return out
     for p in sorted(base.iterdir()):
-        info = parse_flat_name(p.name) if p.is_file() else None
-        if info:
-            out.append({**info, "path": p, "variant": info["variant"]})
+        if p.is_dir():
+            info = parse_folder_name(p.name)
+            if not info:
+                continue
+            for f in sorted(q for q in p.rglob("*") if q.is_file()):
+                rel = f.relative_to(p)
+                stem = "-".join([*rel.parts[:-1], f.stem])
+                out.append({"variant": info["variant"], "id": info["id"], "name": stem, "ext": f.suffix.lstrip("."),
+                            "path": f, "folder": p.name})
+        else:
+            info = parse_flat_name(p.name)
+            if info:
+                out.append({**info, "path": p, "folder": None})
     return out
 
 
 def local_ids(root=None) -> set:
-    return {f["id"] for f in local_files(root)}
+    return {f["id"] for f in local_files(root)} | {
+        parse_folder_name(p.name)["id"] for p in (repo_root(root) / RAW).glob("VRPREP_*") if p.is_dir() and parse_folder_name(p.name)}
+
+
+def local_folders(root=None) -> dict:
+    """{vrprep_id: folder name} for datasets stored in their own folder."""
+    base = repo_root(root) / RAW
+    out = {}
+    for p in sorted(base.glob("VRPREP_*")) if base.exists() else []:
+        info = parse_folder_name(p.name) if p.is_dir() else None
+        if info:
+            out[info["id"]] = p.name
+    return out
 
 
 def _local_instances(root: Path):

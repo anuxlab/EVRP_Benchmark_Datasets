@@ -5,8 +5,8 @@ Modes
   discover   crawl VRP-REP, write data/vrprep/{catalogue,references}.json + discovery report (no data files)
   plan       show what `download` would fetch for the given filters
   download   fetch dataset archives, extract safely, validate XML, skip files above the size limit and store the rest
-             FLAT in data/raw/ as VRPREP_<VARIANT>_<vrprep-id>_<name>.<ext>
-  flatten    one-off: migrate the earlier nested layout to the flat one
+             one folder per dataset: data/raw/VRPREP_<VARIANT>_<vrprep-id>_<slug>/<name>.<ext>
+  organize   move files stored by earlier versions (flat in data/raw, or nested in data/raw/vrp-rep) into dataset folders
 
 Discovery strategy (first that yields dataset pages wins):
   1. static HTML of datasets.html (anchors to /datasets/item/<id>.html)
@@ -600,17 +600,20 @@ def process_dataset(d, args, fetch, stage_root):
         if not keep:
             raise acq.AcquisitionError("no usable data files (everything was too large or invalid)")
         variant = vr.norm_variant((d["variants"] or ["UNCLASSIFIED"])[0])
+        folder = ROOT / vr.RAW / vr.folder_name(variant, vid, d["title"])
+        if folder.exists() and args.redownload:
+            shutil.rmtree(folder)
         for p in keep:
             rel = p.relative_to(stage / "downloads")
             parts = [x for x in rel.parts if not x.endswith("_contents")]
             stem = "-".join(acq.safe_name(Path(x).stem if i == len(parts) - 1 else x) for i, x in enumerate(parts))
-            dest = ROOT / vr.RAW / vr.flat_name(variant, vid, stem, p.suffix)
-            n = 2
-            while dest.exists() and not args.redownload:     # same name from two archives: keep both
-                dest = dest.with_name(vr.flat_name(variant, vid, f"{stem}__{n}", p.suffix))
+            dest, n = folder / f"{stem}{p.suffix}", 2
+            while dest.exists():                              # same name from two archives: keep both
+                dest = folder / f"{stem}__{n}{p.suffix}"
                 n += 1
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(p, dest)
+        rec["folder"] = folder.relative_to(ROOT).as_posix()
         rec["status"], rec["files"], rec["variant"] = "stored", len(keep), variant
     except DownloadFailure as e:
         rec["error"], rec["attempts"] = f"DownloadFailure: {e}", e.attempts
@@ -689,14 +692,35 @@ def cmd_download(args):
     return finish_batch(args, results, selected, stage_root, catalogue_updated)
 
 
-def cmd_flatten(args):
-    """One-off migration of the earlier nested layout (data/raw/vrp-rep/<VARIANT>/<id>_<slug>/...) to flat files in data/raw/,
-    and removal of the per-dataset metadata files that layout produced."""
-    base = ROOT / vr.RAW / "vrp-rep"
+def cmd_organize(args):
+    """Move VRP-REP files into one folder per dataset: ``data/raw/VRPREP_<VARIANT>_<id>_<slug>/``.
+
+    Handles files stored directly in data/raw/ (VRPREP_<VARIANT>_<id>_<name>.<ext>) and the older nested layout
+    (data/raw/vrp-rep/<VARIANT>/<id>_<slug>/...), and removes the extra metadata files those layouts produced. Files are only
+    moved, never re-downloaded, so git records renames and the repository does not grow. Safe to run again."""
+    raw = ROOT / vr.RAW
+    titles = {d["vrprep_id"]: d["title"] for d in vr._load(ROOT / vr.CATALOGUE, {}).get("datasets", [])}
     moved = removed = 0
-    if base.exists():
-        for ds in sorted(p for v in base.iterdir() if v.is_dir() for p in v.iterdir() if p.is_dir()):
-            variant, vid = ds.parent.name, ds.name.split("_", 1)[0]
+
+    def put(src: Path, variant, vid, name, ext, slug_hint=""):
+        nonlocal moved
+        folder = raw / vr.folder_name(variant, vid, titles.get(vid) or slug_hint)
+        dest, n = folder / f"{name}.{ext}", 2
+        while dest.exists():
+            dest = folder / f"{name}__{n}.{ext}"
+            n += 1
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.move(str(src), str(dest))
+        moved += 1
+
+    for f in sorted(p for p in raw.iterdir() if p.is_file()) if raw.exists() else []:          # files directly in data/raw
+        info = vr.parse_flat_name(f.name)
+        if info:
+            put(f, info["variant"], info["id"], info["name"], info["ext"])
+    nested = raw / "vrp-rep"
+    if nested.exists():                                                                          # data/raw/vrp-rep/<V>/<id>_<slug>/
+        for ds in sorted(p for v in nested.iterdir() if v.is_dir() for p in v.iterdir() if p.is_dir()):
+            vid, _, slug = ds.name.partition("_")
             for f in sorted(p for p in ds.rglob("*") if p.is_file()):
                 if f.name in ("SOURCE.json", "README.md", "NOTICE.md"):
                     f.unlink()
@@ -704,22 +728,16 @@ def cmd_flatten(args):
                     continue
                 parts = list(f.relative_to(ds).parts)
                 stem = "-".join(acq.safe_name(Path(x).stem if i == len(parts) - 1 else x) for i, x in enumerate(parts))
-                dest = ROOT / vr.RAW / vr.flat_name(variant, vid, stem, f.suffix)
-                n = 2
-                while dest.exists():
-                    dest = dest.with_name(vr.flat_name(variant, vid, f"{stem}__{n}", f.suffix))
-                    n += 1
-                shutil.move(str(f), str(dest))
-                moved += 1
-        for d in sorted(base.rglob("*"), key=lambda q: len(q.parts), reverse=True):   # empty folders (and the vrp-rep folder)
+                put(f, ds.parent.name, vid, stem, f.suffix.lstrip("."), slug)
+        for d in sorted(nested.rglob("*"), key=lambda q: len(q.parts), reverse=True):
             if d.is_dir() and not any(d.iterdir()):
                 d.rmdir()
-        for f in (base / "README.md", base / "NOTICE.md"):
+        for f in (nested / "README.md", nested / "NOTICE.md"):
             if f.exists():
                 f.unlink()
-        if base.exists() and not any(base.iterdir()):
-            base.rmdir()
-    for name in ("inventory.csv", "references.json", "LICENCE_REVIEW.csv", "CITATIONS.md"):   # extra files of the old layout
+        if nested.exists() and not any(nested.iterdir()):
+            nested.rmdir()
+    for name in ("inventory.csv", "references.json", "LICENCE_REVIEW.csv", "CITATIONS.md"):   # extra files of earlier layouts
         f = ROOT / "data" / "vrprep" / name
         if f.exists():
             f.unlink()
@@ -727,13 +745,14 @@ def cmd_flatten(args):
     manual = ROOT / "data" / "vrprep" / "manual"
     if manual.exists() and not any(p for p in manual.iterdir() if p.name != "README.md"):
         shutil.rmtree(manual)
-    print(f"flatten: moved {moved} file(s) into data/raw/, removed {removed} metadata file(s)")
+    folders = len(vr.local_folders(ROOT))
+    print(f"organize: moved {moved} file(s) into dataset folders ({folders} dataset folders in data/raw), removed {removed} metadata file(s)")
     return 0
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("mode", choices=["discover", "plan", "download", "flatten"])
+    ap.add_argument("mode", choices=["discover", "plan", "download", "organize"])
     ap.add_argument("--base-url", default=DEFAULT_BASE)
     ap.add_argument("--render", action="store_true", help="use Playwright (JavaScript-built lists, browser downloads)")
     ap.add_argument("--enumerate", help="YEAR1:YEAR2 id probing (default 2014:<current year>, automatic when nothing else is found)")
@@ -750,7 +769,7 @@ def main(argv=None):
     ap.add_argument("--staging", default="acquisition-staging/vrprep")
     ap.add_argument("--report", default="vrprep-report.md")
     args = ap.parse_args(argv)
-    return {"discover": cmd_discover, "plan": cmd_plan, "download": cmd_download, "flatten": cmd_flatten}[args.mode](args)
+    return {"discover": cmd_discover, "plan": cmd_plan, "download": cmd_download, "organize": cmd_organize}[args.mode](args)
 
 
 if __name__ == "__main__":

@@ -4,37 +4,35 @@
 
 **Open benchmark data for the Electric Vehicle Routing Problem - one index, one command, every problem variant.**
 
-[![Checks](https://github.com/anuxlab/EVRP_Benchmark_Datasets/actions/workflows/pr-validation.yml/badge.svg)](https://github.com/anuxlab/EVRP_Benchmark_Datasets/actions)
-![Python](https://img.shields.io/badge/python-3.10%2B-blue)
-![Licence](https://img.shields.io/badge/code%20licence-MIT-green)
+<!-- INDEX-BADGES:START -->
+[![total datasets: 20](https://img.shields.io/badge/total_datasets-20-1f6feb)](https://github.com/anuxlab/EVRP_Benchmark_Datasets/blob/main/data/dataset_index.csv)
+[![problem variants: 19](https://img.shields.io/badge/problem_variants-19-8250df)](https://github.com/anuxlab/EVRP_Benchmark_Datasets/blob/main/data/dataset_index.csv)
+[![stored in repo: 2](https://img.shields.io/badge/stored_in_repo-2-2da44e)](https://github.com/anuxlab/EVRP_Benchmark_Datasets/blob/main/data/dataset_index.csv)
+[![data files: 109](https://img.shields.io/badge/data_files-109-bf8700)](https://github.com/anuxlab/EVRP_Benchmark_Datasets/blob/main/data/dataset_index.csv)
+<!-- INDEX-BADGES:END -->
+![Python](https://img.shields.io/badge/python-3.10%2B-3776ab)
+![Licence](https://img.shields.io/badge/code%20licence-MIT-2da44e)
+[![Discussions](https://img.shields.io/badge/ask%20or%20suggest-Discussions-8250df)](https://github.com/anuxlab/EVRP_Benchmark_Datasets/discussions/24)
 
 [Dataset index](https://github.com/anuxlab/EVRP_Benchmark_Datasets/blob/main/data/dataset_index.csv) ·
 [Wiki](https://github.com/anuxlab/EVRP_Benchmark_Datasets/wiki) ·
-[Discussions](https://github.com/anuxlab/EVRP_Benchmark_Datasets/discussions/24) ·
 [Contributing](https://github.com/anuxlab/EVRP_Benchmark_Datasets/blob/main/CONTRIBUTING.md) ·
+[Data sources](https://github.com/anuxlab/EVRP_Benchmark_Datasets/blob/main/docs/DATA_SOURCES.md) ·
 [Changelog](https://github.com/anuxlab/EVRP_Benchmark_Datasets/blob/main/CHANGELOG.md)
 
 </div>
 
-Electric fleets turn routing into a joint question of **paths, battery, charging and time**. Researchers have published many benchmark sets for it, spread over different websites, file formats and problem variants. This repository brings them to one place, gives every dataset one row in a single searchable table, and offers a small command-line tool and Python library to find and use them by problem variant.
+Electric fleets turn routing into a joint question of **paths, battery, charging and time**. Researchers have published many benchmark sets for it, spread over different websites, file formats and problem variants. This repository brings them together, gives every dataset one row in a single searchable table, and offers a small command-line tool and Python library to find and use the data by problem variant.
 
-It is made for **researchers and students** who need instances to test algorithms, **industry teams** who want realistic test cases for fleet and charging planning, and **anyone** who wants to know what data exists for a given variant.
-
-<!-- INDEX-STATS:START -->
-| Problem variants | Datasets listed | Datasets stored in this repository | Data files available |
-|:---:|:---:|:---:|:---:|
-| **15** | **15** | **2** | **109** |
-<!-- INDEX-STATS:END -->
-
-*The numbers above are refreshed automatically whenever data is added.*
+It is built for **researchers and students** who need instances to test algorithms, **industry teams** who want realistic test cases for fleet and charging planning, and **anyone** who wants to know what data exists for a given variant.
 
 ## Contents
 
-[Quick start](#quick-start) · [The dataset index](#the-dataset-index) · [Find data by problem variant](#find-data-by-problem-variant) · [What is in the repository](#what-is-in-the-repository) · [Work done so far](#work-done-so-far) · [Where we are heading](#where-we-are-heading) · [Contributing](#contributing) · [For maintainers](#for-maintainers) · [Citing and licences](#citing-and-licences)
+[Quick start](#quick-start) · [The dataset index](#the-dataset-index) · [Find data by problem variant](#find-data-by-problem-variant) · [Where the data comes from](#where-the-data-comes-from) · [Repository layout](#repository-layout) · [Work done so far](#work-done-so-far) · [Where we are heading](#where-we-are-heading) · [Contributing](#contributing) · [For maintainers](#for-maintainers) · [Citing and licences](#citing-and-licences)
 
 ## Quick start
 
-**Install** (needs Python 3.10 or newer, nothing else):
+**Install** (Python 3.10 or newer, no other requirements):
 
 ```bash
 pip install evrp-benchmark-datasets            # once released on PyPI
@@ -46,7 +44,7 @@ pip install git+https://github.com/anuxlab/EVRP_Benchmark_Datasets.git   # avail
 ```bash
 evrp fetch EVRP-002          # download one dataset (Schneider-Goeke electric VRP with time windows)
 evrp fetch --variant CVRP    # or everything stored for a problem variant
-evrp variants --local        # which problem variants you now have, and how many instances
+evrp variants --local        # the problem variants you now have, and how many instances
 evrp list                    # list the instances
 evrp show EVRP-002/c101C10   # details of one instance
 ```
@@ -60,7 +58,7 @@ for inst in evrp.iter_instances(dataset="EVRP-002", customers=(10, 100), time_wi
     print(inst.id, inst.n_customers, inst.n_stations, inst.vehicle.battery_capacity)
 ```
 
-If you work from a clone of this repository the data is already there and `evrp fetch` is not needed.
+Working from a clone of this repository, the data is already there and `evrp fetch` is not needed. To work on the repository **without downloading all datasets**, see [sparse checkout](https://github.com/anuxlab/EVRP_Benchmark_Datasets/blob/main/CONTRIBUTING.md#work-without-downloading-the-datasets-sparse-checkout).
 
 ## The dataset index
 
@@ -76,12 +74,12 @@ One row per dataset and problem variant. A dataset that belongs to several varia
 | `sl_no` | Serial number of the row |
 | `variant_name` | The problem variant, for example `E-VRPTW` (electric VRP with time windows), `E-CVRP`, `CVRP`, `VRPTW` |
 | `dataset_name` | The name of the dataset |
-| `local_source` | **Clickable link to the exact files or folder in this repository.** For a dataset stored as a folder it opens the folder; for datasets stored as numbered files it opens the first file, and the others sit next to it with the same `VRPREP_<variant>_<id>_` file-name start. `NA` means we list the dataset but do not store its files here (yet) |
+| `local_source` | **Clickable link to the dataset's folder in this repository** (for datasets stored as a single file, to that file). `NA` means the dataset is listed but its files are not stored here yet |
 | `dataset_source` | The citation: who published it, when, where |
 | `author_name` | The authors |
 | `cited_source_link` | Clickable link to the cited paper or page (usually a DOI) |
 
-When a value is unknown it says **`NA`**. Nothing is ever left blank.
+When a value is unknown it says **`NA`**; nothing is left blank.
 
 An excerpt (shortened):
 
@@ -106,7 +104,7 @@ An excerpt (shortened):
 
 ### Keeping it accurate
 
-The index is refreshed by the workflows whenever data is added, and you can refresh it yourself with `evrp index --write`. The refresh **never overwrites a cell that a person has edited**; it only fills cells that say `NA`, and always updates the `local_source` link to match what is really in the repository. To let a cell be filled again, set it back to `NA`. Rows added by hand are kept.
+The index is refreshed by the workflows whenever data is added, and you can refresh it yourself with `evrp index --write`. The refresh **never overwrites a cell that a person has edited**; it only fills cells that say `NA`, and always updates the `local_source` link to match what is really in the repository. To let a cell be filled again, set it back to `NA`. Rows added by hand are kept. The badges at the top of this page are updated at the same time.
 
 Spotted a wrong or missing author or link? Tell us in [Discussions](https://github.com/anuxlab/EVRP_Benchmark_Datasets/discussions/24); no technical skills needed (see [Contributing](#contributing)).
 
@@ -126,24 +124,33 @@ for row in evrp.list_by_variant("VRPTW"):
     print(row["pool"], row["id"], row["size"])
 ```
 
-Two groups of data sit side by side:
+## Where the data comes from
 
-- **Electric vehicle routing datasets** (E-CVRP, E-VRPTW, nonlinear charging, capacitated charging stations, mixed fleets, two-echelon, vehicle-to-grid, gradient-aware, backhauls, low-emission zones, dial-a-ride, drone routing). Each has a record with its authors, DOI and licence in [`data/registry`](https://github.com/anuxlab/EVRP_Benchmark_Datasets/tree/main/data/registry).
-- **VRP-REP datasets** from the [Vehicle Routing Problem Repository](https://www.vrp-rep.org/): classic routing variants (CVRP, VRPTW, MDVRP, PVRP and many more) that electric routing builds on. Only datasets VRP-REP lists as public are used. Files larger than 10 MB are skipped.
+| Group | What | How it is added |
+|---|---|---|
+| **Electric routing datasets** | E-CVRP, E-VRPTW, nonlinear charging, capacitated charging stations, mixed fleets, two-echelon, vehicle-to-grid, gradient-aware, backhauls, low-emission zones, dial-a-ride, drone routing - 15 records with authors, DOI and licence in [`data/registry`](https://github.com/anuxlab/EVRP_Benchmark_Datasets/tree/main/data/registry) | workflow *Dataset acquisition* |
+| **VRP-REP** | the public datasets of the [Vehicle Routing Problem Repository](https://www.vrp-rep.org/): classic variants (CVRP, VRPTW, MDVRP, PVRP and many more) that electric routing builds on. One folder per dataset: `VRPREP_<VARIANT>_<id>_<name>` | workflow *VRP-REP data* |
+| **Other public sources** | CVRPLIB (with best-known solutions), the EURO Meets NeurIPS 2022 real-world instances, OR-Library p-median, MDPLIB dispersion instances | workflow *Public datasets* ([list and ideas for more](https://github.com/anuxlab/EVRP_Benchmark_Datasets/blob/main/docs/DATA_SOURCES.md)) |
 
-## What is in the repository
+Only datasets that their publishers list as public are used, and files above 10 MB are skipped.
+
+## Repository layout
 
 ```text
 data/
   dataset_index.csv          the main index (start here)
   dataset_index.json         the same, for programs
-  raw/                       the data files; VRP-REP files are flat, named VRPREP_<VARIANT>_<id>_<name>.<ext>
-  raw/README.md              short hand-written table: number, dataset, variant, source
+  raw/                       one folder per dataset
+    README.md                short hand-written table: number, dataset, variant, source
+    mendeley-evrptw/         an electric routing dataset
+    VRPREP_VRPTW_2014-0012_solomon-100/    a VRP-REP dataset: variant and id in the folder name
+    CVRPLIB_CVRP/            another public source
   registry/                  dataset records: authors, DOI, licence, problem variant
   vrprep/                    the VRP-REP catalogue and variant glossary
+acquisition/                 where each dataset can be obtained (source settings)
 src/evrp_bench/              the Python library and the `evrp` command
-.github/workflows/           the automation (data download, checks, release)
-docs/                        maintainer guides: workflows, releasing, framework design
+.github/workflows/           the automation (data download, release)
+docs/                        guides: workflows, maintenance, releasing, data sources, design
 ```
 
 ## Work done so far
@@ -151,11 +158,12 @@ docs/                        maintainer guides: workflows, releasing, framework 
 | Stage | What was delivered |
 |---|---|
 | **Foundations** | A record for each of 15 electric routing datasets with authors, DOI, problem variant and licence status; two datasets stored with 109 instances and checked file by file |
-| **Automation** | Workflows to check the stored data, to fetch a dataset safely (archive checks, checksums, licence gate) and to run on demand from the Actions tab |
+| **Automation** | Workflows to check the stored data, to fetch a dataset safely (archive checks, checksums, licence gate), and to run on demand from the Actions tab; results are committed directly to the repository |
 | **Tools** | The `evrp` command and Python library: list, load and export instances, filter by size or time windows, battery and capacity sanity checks, BibTeX output, a checksum lock file |
-| **VRP-REP** | The public VRP-REP catalogue was discovered (95 datasets with their variants), downloaded through a real browser, and stored as flat files named by variant |
+| **VRP-REP** | The public VRP-REP catalogue was discovered (95 datasets with their variants) and downloaded through a real browser, one folder per dataset named by variant |
 | **Knowledge base** | A 19-chapter wiki on the electric routing problem, its models, solvers, benchmarks, facility-location mathematics (p-dispersion, r-gathering), quick commerce and industry use (in the repository [wiki](https://github.com/anuxlab/EVRP_Benchmark_Datasets/wiki)) |
-| **This release** | The main dataset index, `evrp fetch` for pip users, a PyPI release workflow that only the owner can run, and contribution routes for non-technical users |
+| **Index and packaging** | The main dataset index, `evrp fetch` for pip users, a PyPI release workflow that only the owner can run, and contribution routes for non-technical users, including sparse checkout for contributors |
+| **More sources** | A *Public datasets* workflow that adds CVRPLIB, the EURO Meets NeurIPS 2022 instances, OR-Library and MDPLIB dispersion instances to the same index |
 
 ## Where we are heading
 
@@ -182,14 +190,16 @@ Have an idea that would make research or industry work easier? Post it in [Discu
 
 ## Contributing
 
-**You do not need to be technical.** Open the [Discussions thread](https://github.com/anuxlab/EVRP_Benchmark_Datasets/discussions/24) or [raise an issue](https://github.com/anuxlab/EVRP_Benchmark_Datasets/issues/new/choose) and describe what you saw or need in plain words - a dataset that is missing, a wrong author or link, a file that will not open, or a feature that would help your work. The author and the team members make the changes; you do not have to edit anything or worry about how.
+**You do not need to be technical.** Open the [Discussions thread](https://github.com/anuxlab/EVRP_Benchmark_Datasets/discussions/24) or [raise an issue](https://github.com/anuxlab/EVRP_Benchmark_Datasets/issues/new/choose) and describe what you saw or need in plain words - a dataset that is missing, a wrong author or link, a file that will not open, or a feature that would help your work. The author and the team members make the changes; you do not have to edit anything.
 
-If you do work with code, the full guide (setup, tests, adding a dataset, pull requests) is in [CONTRIBUTING.md](https://github.com/anuxlab/EVRP_Benchmark_Datasets/blob/main/CONTRIBUTING.md), together with a list of ideas where help is most welcome.
+If you work with code or data, the [contribution guide](https://github.com/anuxlab/EVRP_Benchmark_Datasets/blob/main/CONTRIBUTING.md) explains the setup, how to add a dataset, how to edit the index, and how to use **sparse checkout** to work on the repository without downloading every dataset.
 
 ## For maintainers
 
-- How the workflows and local checks work: [docs/WORKFLOWS.md](https://github.com/anuxlab/EVRP_Benchmark_Datasets/blob/main/docs/WORKFLOWS.md)
+- Workflows and local checks: [docs/WORKFLOWS.md](https://github.com/anuxlab/EVRP_Benchmark_Datasets/blob/main/docs/WORKFLOWS.md)
+- Dataset folders, moving earlier files, cleaning history: [docs/MAINTENANCE.md](https://github.com/anuxlab/EVRP_Benchmark_Datasets/blob/main/docs/MAINTENANCE.md)
 - Publishing to PyPI (owner-only, needs approval): [docs/RELEASING.md](https://github.com/anuxlab/EVRP_Benchmark_Datasets/blob/main/docs/RELEASING.md)
+- Other public sources, and ideas for more: [docs/DATA_SOURCES.md](https://github.com/anuxlab/EVRP_Benchmark_Datasets/blob/main/docs/DATA_SOURCES.md)
 - Design of the access layer: [docs/FRAMEWORK.md](https://github.com/anuxlab/EVRP_Benchmark_Datasets/blob/main/docs/FRAMEWORK.md)
 
 ## Citing and licences

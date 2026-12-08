@@ -7,8 +7,8 @@
 <!-- INDEX-BADGES:START -->
 [![total datasets: 20](https://img.shields.io/badge/total_datasets-20-1f6feb)](https://github.com/anuxlab/EVRP_Benchmark_Datasets/blob/main/data/dataset_index.csv)
 [![problem variants: 19](https://img.shields.io/badge/problem_variants-19-8250df)](https://github.com/anuxlab/EVRP_Benchmark_Datasets/blob/main/data/dataset_index.csv)
-[![stored in repo: 2](https://img.shields.io/badge/stored_in_repo-2-2da44e)](https://github.com/anuxlab/EVRP_Benchmark_Datasets/blob/main/data/dataset_index.csv)
-[![data files: 109](https://img.shields.io/badge/data_files-109-bf8700)](https://github.com/anuxlab/EVRP_Benchmark_Datasets/blob/main/data/dataset_index.csv)
+[![stored in repo: 3](https://img.shields.io/badge/stored_in_repo-3-2da44e)](https://github.com/anuxlab/EVRP_Benchmark_Datasets/blob/main/data/dataset_index.csv)
+[![data files: 574](https://img.shields.io/badge/data_files-574-bf8700)](https://github.com/anuxlab/EVRP_Benchmark_Datasets/blob/main/data/dataset_index.csv)
 <!-- INDEX-BADGES:END -->
 ![Python](https://img.shields.io/badge/python-3.10%2B-3776ab)
 ![Licence](https://img.shields.io/badge/code%20licence-MIT-2da44e)

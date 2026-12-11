@@ -5,10 +5,11 @@
 **Open benchmark data for the Electric Vehicle Routing Problem - one index, one command, every problem variant.**
 
 <!-- INDEX-BADGES:START -->
-[![total datasets: 72](https://img.shields.io/badge/total_datasets-72-1f6feb)](https://github.com/anuxlab/EVRP_Benchmark_Datasets/blob/main/data/dataset_index.csv)
-[![problem variants: 71](https://img.shields.io/badge/problem_variants-71-8250df)](https://github.com/anuxlab/EVRP_Benchmark_Datasets/blob/main/data/dataset_index.csv)
-[![stored in repo: 55](https://img.shields.io/badge/stored_in_repo-55-2da44e)](https://github.com/anuxlab/EVRP_Benchmark_Datasets/blob/main/data/dataset_index.csv)
-[![data files: 4926](https://img.shields.io/badge/data_files-4926-bf8700)](https://github.com/anuxlab/EVRP_Benchmark_Datasets/blob/main/data/dataset_index.csv)
+[![total datasets: 145](https://img.shields.io/badge/total_datasets-145-1f6feb)](https://github.com/anuxlab/EVRP_Benchmark_Datasets/blob/main/data/dataset_index.csv)
+[![index rows: 153](https://img.shields.io/badge/index_rows-153-0969da)](https://github.com/anuxlab/EVRP_Benchmark_Datasets/blob/main/data/dataset_index.csv)
+[![problem variants: 85](https://img.shields.io/badge/problem_variants-85-8250df)](https://github.com/anuxlab/EVRP_Benchmark_Datasets/blob/main/data/dataset_index.csv)
+[![stored in repo: 97](https://img.shields.io/badge/stored_in_repo-97-2da44e)](https://github.com/anuxlab/EVRP_Benchmark_Datasets/blob/main/data/dataset_index.csv)
+[![data files: 7398](https://img.shields.io/badge/data_files-7398-bf8700)](https://github.com/anuxlab/EVRP_Benchmark_Datasets/blob/main/data/dataset_index.csv)
 <!-- INDEX-BADGES:END -->
 ![Python](https://img.shields.io/badge/python-3.10%2B-3776ab)
 ![Licence](https://img.shields.io/badge/code%20licence-MIT-2da44e)

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.11.3 — 2026-12-11
+
+- **Public sources: 15 to 36 entries, 29 of them with an automatic download path** (10 more are listed only). New adapters: `page_files` (every file or zip linked from a page that matches a pattern; zips are extracted), `s3_public` (public S3 bucket without an account, size measured first and capped by `max_total_mb`) and `git` can now take a whole repository filtered by file extension (`path: "."`, `include_ext`).
+- **New sources:** Gehring & Homberger VRPTW 200-1000 customers (SINTEF), TSPLIB95 (TSP, ATSP, SOP, CVRP), OR-Library (Christofides CVRP, capacitated warehouse location), the DIMACS 2021 CVRP instances (GitHub mirror), Felipe et al. EV routing with multiple recharging technologies (UCM), the G-VRP instances (UNICAMP), the Amazon Last Mile dataset (now through `s3_public`). Li & Lim PDPTW now reads the per-size SINTEF pages. Listed only, with citation: Cordeau DARP, Prodhon LRP, Archetti IRP, CARPLIB, CVRPLIB XML100 and XL, ACN-Data EV charging, Keskin & Çatay and Hiermann et al. EV routing instances, RL4CO / RouteFinder.
+- **Public datasets workflow: `try`** runs every automatically downloadable source, verified or not. A failing source is reported and does not stop the others.
+- None of the new download paths has been run live yet; citations of the listed-only entries are written from memory and must be confirmed. `docs/DATA_SOURCES.md` has the full table (generated from the JSON).
+- Tests: 116 (`evrp fetch` now counts only datasets that have files).
+
 ## 0.11.2 — 2026-12-11
 
 Based on the first `organize` run (it renamed the 94 folders and produced the expected index, but pushed nothing while the step showed green) and the second Public datasets run (index refreshed and pushed; PUB-003 stored again, unchanged).

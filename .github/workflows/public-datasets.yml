@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       sources:
-        description: "Source ids, comma separated (e.g. PUB-001,PUB-003), or 'all' for every verified source"
+        description: "Source ids, comma separated (e.g. PUB-001,PUB-003), 'all' for every verified source, or 'try' for every source that can be downloaded automatically, verified or not (failures are reported, they do not stop the others)"
         required: true
         type: string
         default: "all"
@@ -48,7 +48,7 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p runner-logs
-          if [ "$SOURCES" = "all" ]; then sel=(--all); else sel=(--source "$SOURCES"); fi
+          if [ "$SOURCES" = "all" ]; then sel=(--all); elif [ "$SOURCES" = "try" ]; then sel=(--try-all); else sel=(--source "$SOURCES"); fi
           python scripts/public_sources.py download "${sel[@]}" --max-file-mb "$MAX_FILE_MB" 2>&1 | tee runner-logs/public.log
 
       - name: Refresh the dataset index and the badges in the README

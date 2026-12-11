@@ -39,12 +39,47 @@ To add a source, add an entry to `acquisition/public_sources.json` with one of t
 Have a source we missed? Suggest it in [Discussions](https://github.com/anuxlab/EVRP_Benchmark_Datasets/discussions/24).
 
 
-## Added in 0.11.0 (not yet run live)
+## Public sources (0.11.3)
 
-| id | source | how | notes |
-|---|---|---|---|
-| PUB-001 | CVRPLIB (CVRP sets with best-known solutions) | `cvrplib_site` | replaces the vrplib package, whose 1.3.0 release still uses the old host (HTTP 404). The new URL scheme (`.../cvrplib/index.php/en/download/instance/<id>`, `.../bks/<id>`) was reported by a third party and must be confirmed by the first run |
-| PUB-006 to PUB-011 | Li & Lim PDPTW, 100 / 200 / 400 / 600 / 800 / 1000 tasks (SINTEF TOP) | `page_links` | link texts ("pdp 100-cases" ...) seen on the SINTEF page; the zip links have not been fetched yet |
-| PUB-012 | 2021 Amazon Last Mile Routing Research Challenge (9,184 real routes) | `manual` | public S3 bucket `amazon-last-mile-challenges`, licence CC BY-NC 4.0, large: listed in the index only |
+All sources live in `acquisition/public_sources.json`, each with authors, citation and link (the index columns are filled from it). Run them in the **Public datasets** workflow: `all` = verified sources only, `try` = every source that can be downloaded automatically (failures are reported per source and do not stop the others), or a list such as `PUB-001,PUB-013`. "Listed only" entries get an index row with `NA` as local source; their download needs a login, an account or a decision by a person, and their citation text is written from memory and must be confirmed. Files above 50 MB are stored gzip-compressed (split above 90 MB), nothing is skipped.
 
-Run them by name in the **Public datasets** workflow, for example `PUB-001,PUB-006,PUB-007`. Other sources worth adding once their download links are checked: the Gehring-Homberger VRPTW sets (SINTEF TOP), the Homberger / Cordeau / Breedam / Russell sets on the University of Malaga VRP page (neo.lcc.uma.es/vrp), DIMACS 2021 VRP challenge instances, TSPLIB, further OR-Library problem types.
+| id | source | variant | how | status |
+|---|---|---|---|---|
+| PUB-001 | [CVRPLIB - capacitated VRP instance sets with best-known solutions](https://galgos.inf.puc-rio.br/cvrplib/en/cvrp) | CVRP | CVRPLIB site by id | not yet run live |
+| PUB-002 | [CVRPLIB - VRP with time windows instance sets](https://galgos.inf.puc-rio.br/cvrplib/en/vrptw) | VRPTW | vrplib package | not yet run live |
+| PUB-003 | [EURO Meets NeurIPS 2022 Vehicle Routing Competition - real-world VRPTW instances (ORTEC)](https://github.com/ortec/euro-neurips-vrp-2022-quickstart) | VRPTW | Git repository | run live, stored |
+| PUB-004 | [OR-Library - uncapacitated p-median problems (pmed1-pmed40)](https://people.brunel.ac.uk/~mastjjb/jeb/orlib/pmedinfo.html) | p-median | numbered files | not yet run live |
+| PUB-005 | [MDPLIB 2.0 - maximum diversity and dispersion (max-min) benchmark instances](https://www.uv.es/rmarti/paper/mdp.html) | p-dispersion | named link | not yet run live |
+| PUB-006 | [Li & Lim PDPTW benchmark - 100-task instances (56 instances, SINTEF TOP)](https://www.sintef.no/projectweb/top/pdptw/li-lim-benchmark/) | PDPTW | links on a page | not yet run live |
+| PUB-007 | [Li & Lim PDPTW benchmark - 200-task instances (60 instances, SINTEF TOP)](https://www.sintef.no/projectweb/top/pdptw/li-lim-benchmark/) | PDPTW | links on a page | not yet run live |
+| PUB-008 | [Li & Lim PDPTW benchmark - 400-task instances (60 instances, SINTEF TOP)](https://www.sintef.no/projectweb/top/pdptw/li-lim-benchmark/) | PDPTW | links on a page | not yet run live |
+| PUB-009 | [Li & Lim PDPTW benchmark - 600-task instances (60 instances, SINTEF TOP)](https://www.sintef.no/projectweb/top/pdptw/li-lim-benchmark/) | PDPTW | links on a page | not yet run live |
+| PUB-010 | [Li & Lim PDPTW benchmark - 800-task instances (60 instances, SINTEF TOP)](https://www.sintef.no/projectweb/top/pdptw/li-lim-benchmark/) | PDPTW | links on a page | not yet run live |
+| PUB-011 | [Li & Lim PDPTW benchmark - 1000-task instances (58 instances, SINTEF TOP)](https://www.sintef.no/projectweb/top/pdptw/li-lim-benchmark/) | PDPTW | links on a page | not yet run live |
+| PUB-012 | [2021 Amazon Last Mile Routing Research Challenge dataset (9,184 real routes, five US metropolitan areas)](https://registry.opendata.aws/amazon-last-mile-challenges) | Last-mile routing | public S3 bucket | not yet run live |
+| PUB-013 | [Gehring & Homberger VRPTW benchmark - 200 customers (SINTEF TOP)](https://sintef.no/projectweb/top/vrptw/200-customers) | VRPTW | links on a page | not yet run live |
+| PUB-014 | [Gehring & Homberger VRPTW benchmark - 400 customers (SINTEF TOP)](https://sintef.no/projectweb/top/vrptw/400-customers) | VRPTW | links on a page | not yet run live |
+| PUB-015 | [Gehring & Homberger VRPTW benchmark - 600 customers (SINTEF TOP)](https://sintef.no/projectweb/top/vrptw/600-customers) | VRPTW | links on a page | not yet run live |
+| PUB-016 | [Gehring & Homberger VRPTW benchmark - 800 customers (SINTEF TOP)](https://sintef.no/projectweb/top/vrptw/800-customers) | VRPTW | links on a page | not yet run live |
+| PUB-017 | [Gehring & Homberger VRPTW benchmark - 1000 customers (SINTEF TOP)](https://sintef.no/projectweb/top/vrptw/1000-customers) | VRPTW | links on a page | not yet run live |
+| PUB-018 | [TSPLIB95 - symmetric TSP instances](http://comopt.ifi.uni-heidelberg.de/software/TSPLIB95/tsp/) | TSPLIB-TSP | links on a page | not yet run live |
+| PUB-019 | [TSPLIB95 - asymmetric TSP instances](http://comopt.ifi.uni-heidelberg.de/software/TSPLIB95/atsp/) | TSPLIB-ATSP | links on a page | not yet run live |
+| PUB-020 | [TSPLIB95 - sequential ordering instances](http://comopt.ifi.uni-heidelberg.de/software/TSPLIB95/sop/) | TSPLIB-SOP | links on a page | not yet run live |
+| PUB-021 | [TSPLIB95 - capacitated VRP instances](http://comopt.ifi.uni-heidelberg.de/software/TSPLIB95/vrp/) | CVRP | links on a page | not yet run live |
+| PUB-022 | [OR-Library - capacitated VRP, Christofides, Mingozzi and Toth instances (vrpnc1-14)](https://people.brunel.ac.uk/~mastjjb/jeb/orlib/vrpinfo.html) | CVRP | numbered files | not yet run live |
+| PUB-023 | [OR-Library - capacitated warehouse location problems (cap41-cap134 and larger)](https://people.brunel.ac.uk/~mastjjb/jeb/orlib/capinfo.html) | Capacitated facility location | links on a page | not yet run live |
+| PUB-024 | [12th DIMACS Implementation Challenge - CVRP instances (incl. the new DIMACS 2021 sets), mirror of the challenge controller](https://github.com/laser-ufpb/CVRPController) | CVRP | Git repository | not yet run live |
+| PUB-025 | [Felipe et al. green VRP with multiple recharging technologies and partial recharges - instance sets (100, 200, 400 customers)](http://www.mat.ucm.es/~gregoriotd/GVRPen.htm) | E-VRP-MTPR | links on a page | not yet run live |
+| PUB-026 | [Green VRP (G-VRP) instances, Erdogan and Miller-Hooks, as distributed on the UNICAMP G-VRP page](https://ic.unicamp.br/~fusberti/problems/gvrp) | G-VRP | links on a page | not yet run live |
+| PUB-027 | [Cordeau and Laporte dial-a-ride (DARP) benchmark instances](http://neumann.hec.ca/chairedistributique/data/darp/) | DARP | listed only (by hand) | by hand |
+| PUB-028 | [Prodhon location-routing problem (LRP) instances](http://prodhonc.free.fr/Instances/instances_us.htm) | LRP | listed only (by hand) | by hand |
+| PUB-029 | [Archetti et al. inventory routing problem (IRP) instances](http://or-brescia.unibs.it/instances) | IRP | listed only (by hand) | by hand |
+| PUB-030 | [CARPLIB - capacitated arc routing benchmark sets (Belenguer and Benavent and others)](https://www.uv.es/belengue/carp.html) | CARP | listed only (by hand) | by hand |
+| PUB-031 | [CVRPLIB XML100 - 10,000 CVRP instances with optimal solutions](https://galgos.inf.puc-rio.br/cvrplib/en/xml100) | CVRP | listed only (by hand) | by hand |
+| PUB-032 | [CVRPLIB XL - large-scale CVRP instances (up to 10,000 customers)](https://galgos.inf.puc-rio.br/cvrplib/uploads/files/report.pdf) | CVRP | listed only (by hand) | by hand |
+| PUB-033 | [ACN-Data - adaptive charging network EV charging sessions (Caltech, JPL, office sites)](https://ev.caltech.edu/dataset) | EV charging data | listed only (by hand) | by hand |
+| PUB-034 | [Keskin and Catay EVRPTW instances with partial recharge](https://doi.org/10.1016/j.trc.2016.01.013) | E-VRPTW | listed only (by hand) | by hand |
+| PUB-035 | [Hiermann et al. electric fleet size and mix VRP with time windows and recharging stations - instances](https://doi.org/10.1016/j.ejor.2016.01.038) | E-FSMFTW | listed only (by hand) | by hand |
+| PUB-036 | [RL4CO and RouteFinder - learning-based routing benchmarks and generated instances (Hugging Face)](https://huggingface.co/ai4co) | Learning-based VRP | listed only (by hand) | by hand |
+
+Notes: the Amazon Last Mile dataset is read with `aws s3 sync --no-sign-request`; the adapter measures its size first and refuses above `max_total_mb` (3000), so the repository is never filled by accident. CVRPLIB XML100 (10,000 instances) and XL are listed; they can be fetched with the `cvrplib_site` adapter once its URL scheme is confirmed (raise `id_range`).

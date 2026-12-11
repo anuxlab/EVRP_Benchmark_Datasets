@@ -39,7 +39,7 @@ def src(id_, adapter, **kw):
 
 
 def args(m, **kw):
-    return types.SimpleNamespace(source=kw.get("source"), all=kw.get("all", False), max_file_mb=kw.get("max_file_mb", 10.0), part_mb=kw.get("part_mb", 90.0),
+    return types.SimpleNamespace(source=kw.get("source"), all=kw.get("all", False), try_all=kw.get("try_all", False), max_file_mb=kw.get("max_file_mb", 10.0), part_mb=kw.get("part_mb", 90.0),
                                  staging=str(kw["staging"]), report=str(kw["report"]))
 
 
@@ -178,7 +178,7 @@ def test_the_shipped_config_is_sound():
     cfg = json.loads((ROOT / "acquisition/public_sources.json").read_text())["sources"]
     assert len({s["id"] for s in cfg}) == len(cfg) and len({s["folder"] for s in cfg}) == len(cfg)
     for s in cfg:
-        assert s["adapter"] in {"vrplib", "git", "files", "zip", "page_links", "cvrplib_site", "manual"} and s["variant"] and s["source_url"].startswith("http")
+        assert s["adapter"] in {"vrplib", "git", "files", "zip", "page_links", "cvrplib_site", "page_files", "s3_public", "manual"} and s["variant"] and s["source_url"].startswith("http")
         assert {"authors", "citation", "cited_source_link", "verified"} <= set(s)
 
 
@@ -205,3 +205,67 @@ def test_manual_sources_are_listed_but_never_downloaded_or_picked_by_all(tmp_pat
     assert not (root / "data/raw/FOLDER_PUB-T7").exists()
     code = m.cmd_download(args(m, all=True, staging=tmp_path / "s3", report=tmp_path / "r2.md"))
     assert "PUB-T7" not in (tmp_path / "r2.md").read_text()
+
+
+def test_page_files_adapter_takes_matching_links_and_extracts_zip_archives(tmp_path):
+    site = Site({"/d/a.txt": b"A", "/d/b.txt": b"B", "/d/set1.zip": zipbytes({"x1.txt": "1"}), "/d/set2.zip": zipbytes({"x2.txt": "2"})},
+                {"/list.html": '<a href="d/a.txt">a</a><a href="/d/b.txt">b</a><a href="d/a.txt">again</a><a href="d/set1.zip">s1</a><a href="d/set2.zip">s2</a><a href="/skip.pdf">pdf</a>'})
+    try:
+        root = make_root(tmp_path, [src("PUB-T9", "page_files", page=site.url + "/list.html", pattern=r"\.(txt|zip)$", delay=0)])
+        m = load_module(root)
+        r = m.store(m.load_sources(root)[0], args(m, staging=tmp_path / "s", report=tmp_path / "r.md"))
+        one = m.store({**m.load_sources(root)[0], "pattern": r"\.txt$", "max_files": 1}, args(m, staging=tmp_path / "s2", report=tmp_path / "r.md"))
+        none = m.store({**m.load_sources(root)[0], "pattern": r"\.nothing$"}, args(m, staging=tmp_path / "s3", report=tmp_path / "r.md"))
+    finally:
+        site.close()
+    folder = root / "data/raw/FOLDER_PUB-T9"
+    assert r["status"] == "stored"
+    assert sorted(p.relative_to(folder).as_posix() for p in folder.rglob("*") if p.is_file()) == ["a.txt", "b.txt", "set1/x1.txt", "set2/x2.txt"]
+    assert one["status"] == "stored" and none["status"] == "failed" and "no link matching" in none["error"]
+
+
+def test_git_adapter_can_take_a_whole_repository_filtered_by_extension(tmp_path):
+    repo = tmp_path / "origin"
+    (repo / "a/b").mkdir(parents=True)
+    (repo / "a/one.vrp").write_text("1"); (repo / "a/b/two.vrp").write_text("2"); (repo / "a/one.sol").write_text("s"); (repo / "code.py").write_text("no")
+    env = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
+    for cmd in (["git", "init", "-q"], ["git", "config", "uploadpack.allowFilter", "true"], ["git", "add", "-A"], ["git", "commit", "-qm", "x"]):
+        subprocess.run(cmd, cwd=repo, check=True, env=env, capture_output=True)
+    root = make_root(tmp_path, [src("PUB-T10", "git", repo=f"file://{repo}", path=".", include_ext=[".vrp"])])
+    m = load_module(root)
+    r = m.store(m.load_sources(root)[0], args(m, staging=tmp_path / "s", report=tmp_path / "r.md"))
+    folder = root / "data/raw/FOLDER_PUB-T10"
+    assert r["status"] == "stored" and sorted(p.relative_to(folder).as_posix() for p in folder.rglob("*") if p.is_file()) == ["a/b/two.vrp", "a/one.vrp"]
+
+
+def test_s3_public_adapter_measures_the_size_first_and_refuses_above_the_limit(tmp_path, monkeypatch):
+    bucket = tmp_path / "bucket"
+    (bucket / "train").mkdir(parents=True)
+    (bucket / "train/r1.json").write_text("x" * 1000)
+    (bucket / "train/r2.json").write_text("y" * 1000)
+    fake = tmp_path / "bin"
+    fake.mkdir()
+    (fake / "aws").write_text('#!/bin/bash\nB="%s"\nif [ "$2" = "ls" ]; then find "$B" -type f | sed "s|^|2026-01-01 00:00:00 1000 |"; echo; echo "Total Objects: 2"; echo "   Total Size: 2000"; exit 0; fi\n'
+                              'if [ "$2" = "sync" ]; then cp -r "$B"/. "$4"/; exit 0; fi\nexit 2\n' % bucket)
+    (fake / "aws").chmod(0o755)
+    monkeypatch.setenv("PATH", f"{fake}{os.pathsep}{os.environ['PATH']}")
+    root = make_root(tmp_path, [src("PUB-T11", "s3_public", s3_uri="s3://example/prefix/", max_total_mb=1)])
+    m = load_module(root)
+    r = m.store(m.load_sources(root)[0], args(m, staging=tmp_path / "s", report=tmp_path / "r.md"))
+    small = m.store({**m.load_sources(root)[0], "max_total_mb": 0.001}, args(m, staging=tmp_path / "s2", report=tmp_path / "r.md"))
+    assert r["status"] == "stored" and r["files"] == 2
+    assert small["status"] == "failed" and "above max_total_mb" in small["error"]
+
+
+def test_try_all_selects_unverified_sources_but_never_listed_only_ones(tmp_path):
+    site = Site({"/f/1.txt": b"1"})
+    try:
+        root = make_root(tmp_path, [src("PUB-T12", "files", urls=[site.url + "/f/1.txt"], verified=False), src("PUB-T13", "manual", source_url="http://x"),
+                                    src("PUB-T14", "files", urls=[site.url + "/f/missing.txt"], verified=False)])
+        m = load_module(root)
+        assert m.cmd_download(args(m, all=True, staging=tmp_path / "s0", report=tmp_path / "r0.md")) == 2        # nothing is verified
+        code = m.cmd_download(args(m, try_all=True, staging=tmp_path / "s1", report=tmp_path / "r1.md"))
+    finally:
+        site.close()
+    report = (tmp_path / "r1.md").read_text()
+    assert code == 0 and "PUB-T12" in report and "PUB-T14" in report and "PUB-T13" not in report and "Stored: 1 of 2" in report

@@ -75,4 +75,5 @@ def fetch(targets=(), variant=None, everything=False, base_url=None, dest=None, 
             new += 1
         if i % 200 == 0:
             log(f"  {i}/{len(files)} files")
-    return {"destination": str(dest), "datasets": len({r.get("dataset_id") for r in selected}), "files": len(files), "downloaded": new}
+    # listed-only datasets have no files, so they are not counted as fetched
+    return {"destination": str(dest), "datasets": len({r.get("dataset_id") for r in selected if r.get("files")}), "files": len(files), "downloaded": new}

@@ -57,7 +57,7 @@ Distances are unrounded Euclidean; travel time is `d / v` (`v = 1` when the sour
 | reader / listing API | `evrp_bench.vrprep`, `evrp_bench.variants` |
 | harvester | `scripts/vrprep_harvest.py` + `.github/workflows/vrprep-acquisition.yml` (modes `download`, `discover`, `plan`, `organize`) |
 
-The harvester fetches only datasets VRP-REP lists as public, tries plain HTTP and then a real browser (the site's download links need JavaScript), skips files above `--max-file-mb`, and commits straight to the branch. The VRP-REP files are not part of `data/evrp.lock.json`.
+The harvester fetches only datasets VRP-REP lists as public, tries plain HTTP and then a real browser (the site's download links need JavaScript), stores files above `--max-file-mb` gzip-compressed (split into parts above `--part-mb`; nothing is skipped), and commits straight to the branch. The VRP-REP files are not part of `data/evrp.lock.json`.
 
 ## Not yet implemented
 

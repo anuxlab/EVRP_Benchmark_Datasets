@@ -39,7 +39,7 @@ def src(id_, adapter, **kw):
 
 
 def args(m, **kw):
-    return types.SimpleNamespace(source=kw.get("source"), all=kw.get("all", False), max_file_mb=kw.get("max_file_mb", 10.0),
+    return types.SimpleNamespace(source=kw.get("source"), all=kw.get("all", False), max_file_mb=kw.get("max_file_mb", 10.0), part_mb=kw.get("part_mb", 90.0),
                                  staging=str(kw["staging"]), report=str(kw["report"]))
 
 
@@ -96,7 +96,7 @@ def test_failures_are_reported_not_hidden(tmp_path):
     assert r["status"] == "failed" and "error" in r and not (root / "data/raw/FOLDER_PUB-T2").exists()
 
 
-def test_large_files_are_skipped(tmp_path):
+def test_large_files_are_stored_compressed_not_skipped(tmp_path):
     site = Site({"/a.zip": zipbytes({"small.txt": "x", "big.txt": "y" * 2_000_000})})
     try:
         root = make_root(tmp_path, [src("PUB-T3", "zip", url=site.url + "/a.zip")])
@@ -104,8 +104,11 @@ def test_large_files_are_skipped(tmp_path):
         r = m.store(m.load_sources(root)[0], args(m, staging=tmp_path / "s", report=tmp_path / "r.md", max_file_mb=1))
     finally:
         site.close()
-    assert r["status"] == "stored" and r["files"] == 1 and r["skipped_large"][0]["file"] == "big.txt"
-    assert [p.name for p in (root / "data/raw/FOLDER_PUB-T3").iterdir()] == ["small.txt"]
+    assert r["status"] == "stored" and r["files"] == 2 and not r["skipped_large"]
+    assert r["compressed"][0]["file"] == "big.txt" and r["compressed"][0]["stored_as"] == ["big.txt.gz"]
+    assert sorted(p.name for p in (root / "data/raw/FOLDER_PUB-T3").iterdir()) == ["big.txt.gz", "small.txt"]
+    from evrp_bench import storage
+    assert storage.read_bytes(root / "data/raw/FOLDER_PUB-T3/big.txt.gz") == b"y" * 2_000_000
 
 
 def test_page_links_adapter_follows_the_named_link(tmp_path):
@@ -175,5 +178,30 @@ def test_the_shipped_config_is_sound():
     cfg = json.loads((ROOT / "acquisition/public_sources.json").read_text())["sources"]
     assert len({s["id"] for s in cfg}) == len(cfg) and len({s["folder"] for s in cfg}) == len(cfg)
     for s in cfg:
-        assert s["adapter"] in {"vrplib", "git", "files", "zip", "page_links"} and s["variant"] and s["source_url"].startswith("http")
+        assert s["adapter"] in {"vrplib", "git", "files", "zip", "page_links", "cvrplib_site", "manual"} and s["variant"] and s["source_url"].startswith("http")
         assert {"authors", "citation", "cited_source_link", "verified"} <= set(s)
+
+
+def test_cvrplib_site_adapter_reads_instances_by_id_and_stops_after_a_gap(tmp_path):
+    inst = lambda n: f"NAME : {n}\nTYPE : CVRP\nDIMENSION : 3\n".encode()
+    site = Site({"/dl/instance/1": inst("A-n32-k5"), "/dl/instance/2": inst("X-n101-k25"), "/dl/bks/2": b"Route #1: 1\nCost 5\n"})
+    try:
+        root = make_root(tmp_path, [src("PUB-T6", "cvrplib_site", base=site.url + "/dl", id_range=[1, 40], max_miss=3, delay=0, with_solutions=True)])
+        m = load_module(root)
+        r = m.store(m.load_sources(root)[0], args(m, staging=tmp_path / "s", report=tmp_path / "r.md"))
+        none = m.store({**m.load_sources(root)[0], "base": site.url + "/nothing", "max_miss": 2}, args(m, staging=tmp_path / "s2", report=tmp_path / "r.md"))
+    finally:
+        site.close()
+    assert r["status"] == "stored" and r["files"] == 3
+    assert sorted(p.name for p in (root / "data/raw/FOLDER_PUB-T6").iterdir()) == ["A-n32-k5.vrp", "X-n101-k25.sol", "X-n101-k25.vrp"]
+    assert none["status"] == "failed" and "no instance found" in none["error"]
+
+
+def test_manual_sources_are_listed_but_never_downloaded_or_picked_by_all(tmp_path):
+    root = make_root(tmp_path, [src("PUB-T7", "manual", source_url="http://x", note="big"), src("PUB-T8", "files", url_template="http://127.0.0.1:9/{n}", range=[1, 1])])
+    m = load_module(root)
+    r = m.store(m.load_sources(root)[0], args(m, staging=tmp_path / "s", report=tmp_path / "r.md"))
+    assert r["status"] == "failed" and r["error"].startswith("AcquisitionError: listed only")
+    assert not (root / "data/raw/FOLDER_PUB-T7").exists()
+    code = m.cmd_download(args(m, all=True, staging=tmp_path / "s3", report=tmp_path / "r2.md"))
+    assert "PUB-T7" not in (tmp_path / "r2.md").read_text()

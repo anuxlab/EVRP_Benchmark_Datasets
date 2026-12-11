@@ -15,6 +15,8 @@ from __future__ import annotations
 import json
 import re
 import xml.etree.ElementTree as ET
+
+from . import storage
 from dataclasses import dataclass, field, asdict
 from pathlib import Path
 from typing import Optional
@@ -44,6 +46,45 @@ def norm_variant(label: Optional[str]) -> str:
 def slugify(text: str, maxlen: int = 48) -> str:
     s = re.sub(r"[^a-z0-9]+", "-", (text or "").lower()).strip("-")
     return s[:maxlen].strip("-")
+
+
+GENERIC_TITLES = {"", "dataset", "datasets", "item", "vrp-rep", "untitled"}
+_LOWER_WORDS = {"et", "al", "and", "of", "the", "for", "de", "van", "von"}
+
+
+def is_generic_title(title: Optional[str]) -> bool:
+    """True for the placeholder heading every VRP-REP item page carries ("Dataset")."""
+    t = re.sub(r"\s*\(.*?\)\s*$", "", (title or "")).strip().lower()
+    return t in GENERIC_TITLES
+
+
+def title_from_slug(slug: str) -> str:
+    """'augerat-1995-set-b' -> 'Augerat 1995 Set B'; 'montoya-et-al-2017' -> 'Montoya et al. 2017'."""
+    words = [w for w in re.split(r"[-_\s]+", slug or "") if w]
+    out = [w.lower() if w.lower() in _LOWER_WORDS else (w if w.isupper() and len(w) > 1 else w.capitalize()) for w in words]
+    text = " ".join(out)
+    return re.sub(r"\bet al\b\.?", "et al.", text)
+
+
+def better_title(title: Optional[str], download_urls=(), references=(), page_title: Optional[str] = None, vrprep_id: str = "") -> str:
+    """A readable dataset name. The item pages of VRP-REP all use the heading "Dataset", so the name is taken from, in order:
+    the heading (when it is not generic), the page <title> ("<name> - VRP-REP: ..."), the download file name, the first reference."""
+    if not is_generic_title(title):
+        return (title or "").strip()
+    if page_title:
+        head = re.sub(r"\s*-\s*VRP-REP.*$", "", page_title).strip()
+        if not is_generic_title(head):
+            return head
+    for u in download_urls or ():
+        stem = re.sub(r"\.(zip|tar|gz|tgz|rar|7z)$", "", str(u).rstrip("/").rsplit("/", 1)[-1], flags=re.I)
+        if stem and not is_generic_title(stem):
+            return title_from_slug(stem)
+    for r in references or ():
+        text = (r.get("text") if isinstance(r, dict) else str(r)) or ""
+        head = text.split("|")[0].strip()
+        if head:
+            return head
+    return vrprep_id or "Dataset"
 
 
 def folder_name(variant: str, vrprep_id: str, title: str = "") -> str:
@@ -119,7 +160,8 @@ def read_instance(path) -> VrpRepInstance:
     path = Path(path)
     inst = VrpRepInstance(name=path.stem, path=str(path))
     try:
-        root = _strip_ns(ET.parse(path).getroot())
+        with storage.open_data(path) as fh:                   # plain, .gz or split files
+            root = _strip_ns(ET.parse(fh).getroot())
     except ET.ParseError as e:
         inst.errors.append(f"XML_PARSE_ERROR: {e}")
         return inst
@@ -214,10 +256,11 @@ def local_files(root=None) -> list:
             info = parse_folder_name(p.name)
             if not info:
                 continue
-            for f in sorted(q for q in p.rglob("*") if q.is_file()):
+            for f in sorted(q for q in p.rglob("*") if q.is_file() and not storage.is_extra_part(q.name)):
                 rel = f.relative_to(p)
-                stem = "-".join([*rel.parts[:-1], f.stem])
-                out.append({"variant": info["variant"], "id": info["id"], "name": stem, "ext": f.suffix.lstrip("."),
+                logical = Path(storage.logical_name(f.name))        # x.xml.gz / x.xml.gz.part001 -> x.xml
+                stem = "-".join([*rel.parts[:-1], logical.stem])
+                out.append({"variant": info["variant"], "id": info["id"], "name": stem, "ext": logical.suffix.lstrip("."),
                             "path": f, "folder": p.name})
         else:
             info = parse_flat_name(p.name)

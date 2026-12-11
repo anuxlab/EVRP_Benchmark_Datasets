@@ -250,9 +250,15 @@ def cmd_vrprep(a):
 
 
 def cmd_index(a):
+    if a.check:
+        problems = dsindex.check_index(a.root, a.repo_url, a.branch)
+        for pr in problems:
+            print("out of date:", pr)
+        print("index is up to date" if not problems else "run: evrp index --write")
+        return 1 if problems else 0
     if a.write:
         s = dsindex.write_index(a.root, a.repo_url, a.branch, update_readme=not a.no_readme)
-        print(f"wrote data/dataset_index.csv and data/dataset_index.json: {s['datasets']} datasets, {s['variants']} variants, "
+        print(f"wrote data/dataset_index.csv and data/dataset_index.json: {s['datasets']} datasets in {s['rows']} rows, {s['variants']} variants, "
               f"{s['datasets_with_files']} stored here, {s['files']:,} data files")
         return 0
     rows = dsindex.build_index(a.root, a.repo_url, a.branch)
@@ -324,6 +330,7 @@ def main(argv=None):
     p = sub.add_parser("index", help="build / refresh the main dataset index (data/dataset_index.csv and .json)")
     p.add_argument("--write", action="store_true"); p.add_argument("--no-readme", action="store_true", help="do not refresh the numbers in README.md")
     p.add_argument("--repo-url", default=dsindex.REPO_URL); p.add_argument("--branch", default=dsindex.BRANCH)
+    p.add_argument("--check", action="store_true", help="exit 1 when the index, README badges or data/raw/README.md are out of date")
     p.add_argument("--json", action="store_true"); p.set_defaults(fn=cmd_index)
     p = sub.add_parser("fetch", help="download datasets from GitHub into the local data folder (pip installs)")
     p.add_argument("targets", nargs="*", help="dataset ids, e.g. EVRP-002 or 2014-0001")

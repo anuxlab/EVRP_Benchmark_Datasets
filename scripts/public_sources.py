@@ -5,8 +5,9 @@
     python scripts/public_sources.py download --source PUB-003,PUB-004 [--max-file-mb 10]
     python scripts/public_sources.py download --all            # every source marked verified
 
-Adapters: ``vrplib`` (CVRPLIB through the vrplib package), ``git`` (one folder of a Git repository), ``files`` (numbered URLs),
-``page_links`` (a link on a web page), ``zip`` (a direct archive URL). Files above --max-file-mb are skipped.
+Adapters: ``cvrplib_site`` (CVRPLIB site, instance by id), ``manual`` (listed in the index only, never downloaded),
+``vrplib`` (CVRPLIB through the vrplib package; vrplib 1.3.0 still uses the old CVRPLIB host and fails with 404), ``git`` (one folder of a Git repository), ``files`` (numbered URLs),
+``page_links`` (a link on a web page), ``zip`` (a direct archive URL). Files above --max-file-mb are stored gzip-compressed (and split above --part-mb): nothing is skipped.
 """
 from __future__ import annotations
 
@@ -16,7 +17,9 @@ import os
 import shutil
 import subprocess
 import sys
+import re
 import tempfile
+import time
 import urllib.parse
 from pathlib import Path
 
@@ -24,6 +27,7 @@ ROOT = Path(os.environ.get("EVRP_ROOT") or Path(__file__).resolve().parents[1]).
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 import acquire_dataset as acq  # noqa: E402
+from evrp_bench import storage as st  # noqa: E402
 
 CONFIG = Path("acquisition") / "public_sources.json"
 SKIP_NAMES = {".gitignore", ".gitattributes"}
@@ -105,7 +109,44 @@ def adapter_page_links(src, stage: Path):
     return adapter_zip({"url": hit}, stage)
 
 
-ADAPTERS = {"vrplib": adapter_vrplib, "git": adapter_git, "files": adapter_files, "zip": adapter_zip, "page_links": adapter_page_links}
+def adapter_cvrplib_site(src, stage: Path):
+    """CVRPLIB (PUC-Rio) by instance id: <base>/instance/<id> (.vrp text) and <base>/bks/<id> (.sol). The file name comes from the
+    ``NAME`` line of the instance. Stops after ``max_miss`` consecutive ids that do not exist. The URL scheme was reported by a
+    third party (a GitHub issue, 2026-10) and is NOT yet confirmed by a live run: check the first run's report."""
+    base = src.get("base", "https://galgos.inf.puc-rio.br/cvrplib/index.php/en/download").rstrip("/")
+    lo, hi = src.get("id_range", [1, 2000])
+    max_miss, misses, n = int(src.get("max_miss", 25)), 0, 0
+    for i in range(lo, hi + 1):
+        try:
+            data = acq.request(f"{base}/instance/{i}", timeout=60, max_bytes=20 * 1024 * 1024)
+        except Exception:  # noqa: BLE001  (a missing id is normal; the loop stops after max_miss in a row)
+            misses += 1
+            if misses >= max_miss:
+                break
+            continue
+        misses = 0
+        text = data.decode("utf-8", "replace")
+        m = re.search(r"(?im)^\s*NAME\s*:\s*([A-Za-z0-9_.\-]+)", text)
+        name = m.group(1) if m else f"instance-{i}"
+        (stage / f"{name}.vrp").write_bytes(data)
+        n += 1
+        if src.get("with_solutions"):
+            try:
+                (stage / f"{name}.sol").write_bytes(acq.request(f"{base}/bks/{i}", timeout=60, max_bytes=5 * 1024 * 1024))
+            except Exception:  # noqa: BLE001  (not every instance has a published solution)
+                pass
+        time.sleep(float(src.get("delay", 0.2)))
+    if not n:
+        raise acq.AcquisitionError(f"no instance found at {base}/instance/<id> for ids {lo}..{hi}")
+    return n
+
+
+def adapter_manual(src, stage: Path):
+    raise acq.AcquisitionError("listed only: " + (src.get("note") or "no automatic download for this source") + " - see " + src.get("source_url", ""))
+
+
+ADAPTERS = {"vrplib": adapter_vrplib, "git": adapter_git, "files": adapter_files, "zip": adapter_zip, "page_links": adapter_page_links,
+            "cvrplib_site": adapter_cvrplib_site, "manual": adapter_manual}
 
 
 def store(src, args) -> dict:
@@ -114,7 +155,7 @@ def store(src, args) -> dict:
         shutil.rmtree(stage)
     stage.mkdir(parents=True)
     rec = {"id": src["id"], "name": src["name"], "variant": src["variant"], "folder": f"data/raw/{src['folder']}",
-           "status": "failed", "files": 0, "skipped_large": []}
+           "status": "failed", "files": 0, "skipped_large": [], "compressed": []}
     try:
         ADAPTERS[src["adapter"]](src, stage)
         max_file = int(args.max_file_mb * 1048576)
@@ -122,12 +163,10 @@ def store(src, args) -> dict:
         kept = 0
         for f in sorted(p for p in stage.rglob("*") if p.is_file() and p.name not in SKIP_NAMES):
             rel = f.relative_to(stage)
-            if f.stat().st_size > max_file:
-                rec["skipped_large"].append({"file": rel.as_posix(), "mb": round(f.stat().st_size / 1048576, 1)})
-                continue
             t = dest / rel
-            t.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(f, t)
+            written = st.store_file(f, t, max_file, int(args.part_mb * 1048576))   # large files: gzip / split, never skipped
+            if written[0] != t:
+                rec["compressed"].append({"file": rel.as_posix(), "mb": round(f.stat().st_size / 1048576, 1), "stored_as": [w.name for w in written]})
             kept += 1
         if not kept:
             raise acq.AcquisitionError("no files were stored")
@@ -147,7 +186,7 @@ def cmd_list(args):
 def cmd_download(args):
     sources = load_sources()
     wanted = {x.strip().upper() for x in (args.source or "").split(",") if x.strip()}
-    chosen = [s for s in sources if (s["id"].upper() in wanted) or (args.all and s.get("verified"))]
+    chosen = [s for s in sources if (s["id"].upper() in wanted) or (args.all and s.get("verified") and s["adapter"] != "manual")]
     if not chosen:
         print("nothing selected: use --source PUB-001,... or --all (verified sources only)")
         return 2
@@ -156,7 +195,7 @@ def cmd_download(args):
     lines = ["# Public sources report", "", f"Stored: {sum(r['status'] == 'stored' for r in results)} of {len(results)} sources", "",
              "| source | folder | status | files | note |", "|---|---|---|---:|---|"]
     for r in results:
-        note = r.get("error", "") or (f"{len(r['skipped_large'])} large file(s) skipped" if r["skipped_large"] else "")
+        note = r.get("error", "") or (f"{len(r['compressed'])} large file(s) stored compressed" if r["compressed"] else "")
         lines.append(f"| {r['id']} {r['name']} | {r['folder']} | {r['status']} | {r['files']} | {note[:120]} |")
     text = "\n".join(lines) + "\n"
     Path(args.report).write_text(text)
@@ -173,7 +212,8 @@ def main(argv=None):
     ap.add_argument("mode", choices=["list", "download"])
     ap.add_argument("--source", help="comma-separated ids, e.g. PUB-003,PUB-004")
     ap.add_argument("--all", action="store_true", help="every source marked verified")
-    ap.add_argument("--max-file-mb", type=float, default=10.0)
+    ap.add_argument("--max-file-mb", type=float, default=50.0, help="store files larger than this gzip-compressed (nothing is skipped)")
+    ap.add_argument("--part-mb", type=float, default=90.0, help="split a compressed file larger than this into parts")
     ap.add_argument("--staging", default="acquisition-staging/public")
     ap.add_argument("--report", default="public-sources-report.md")
     args = ap.parse_args(argv)

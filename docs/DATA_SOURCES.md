@@ -21,7 +21,7 @@ of use of every source before redistributing its files.
 | PUB-005 | [MDPLIB 2.0](https://www.uv.es/rmarti/paper/mdp.html) - max-min diversity / dispersion instances (R. Marti et al.) | p-dispersion | link on the page | page checked, link confirmed on first run |
 
 Run **Actions → Public datasets → Run workflow** with `sources = all` (every checked source) or a list such as `PUB-003,PUB-004`.
-Each source is stored in its own folder, gets rows in `data/dataset_index.csv`, and files above the size limit are skipped.
+Each source is stored in its own folder, gets rows in `data/dataset_index.csv`, and no file is skipped: files above `--max-file-mb` (default 50) are stored gzip-compressed and, above `--part-mb` (default 90), split into parts, so every dataset stays complete.
 To add a source, add an entry to `acquisition/public_sources.json` with one of the adapters `vrplib`, `git`, `files`, `zip` or `page_links`.
 
 ## Worth adding next (not automated yet)
@@ -37,3 +37,14 @@ To add a source, add an entry to `acquisition/public_sources.json` with one of t
 | OpenStreetMap, Open Charge Map | road networks and charger locations for generating real-world instances | not checked in this session; check licences (ODbL) |
 
 Have a source we missed? Suggest it in [Discussions](https://github.com/anuxlab/EVRP_Benchmark_Datasets/discussions/24).
+
+
+## Added in 0.11.0 (not yet run live)
+
+| id | source | how | notes |
+|---|---|---|---|
+| PUB-001 | CVRPLIB (CVRP sets with best-known solutions) | `cvrplib_site` | replaces the vrplib package, whose 1.3.0 release still uses the old host (HTTP 404). The new URL scheme (`.../cvrplib/index.php/en/download/instance/<id>`, `.../bks/<id>`) was reported by a third party and must be confirmed by the first run |
+| PUB-006 to PUB-011 | Li & Lim PDPTW, 100 / 200 / 400 / 600 / 800 / 1000 tasks (SINTEF TOP) | `page_links` | link texts ("pdp 100-cases" ...) seen on the SINTEF page; the zip links have not been fetched yet |
+| PUB-012 | 2021 Amazon Last Mile Routing Research Challenge (9,184 real routes) | `manual` | public S3 bucket `amazon-last-mile-challenges`, licence CC BY-NC 4.0, large: listed in the index only |
+
+Run them by name in the **Public datasets** workflow, for example `PUB-001,PUB-006,PUB-007`. Other sources worth adding once their download links are checked: the Gehring-Homberger VRPTW sets (SINTEF TOP), the Homberger / Cordeau / Breedam / Russell sets on the University of Malaga VRP page (neo.lcc.uma.es/vrp), DIMACS 2021 VRP challenge instances, TSPLIB, further OR-Library problem types.

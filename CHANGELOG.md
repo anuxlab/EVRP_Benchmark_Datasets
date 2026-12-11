@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.11.1 — 2026-12-11
+
+- **No dataset is stored incompletely any more.** Files above the size limit used to be skipped (default 10 MB; on your real data that limit would have cut 26 files in 6 datasets, 59% of the data). Now `--max-file-mb` (default **50**) means "store gzip-compressed": `name.xml` becomes `name.xml.gz` (lossless, deterministic bytes). If the compressed file is still above `--part-mb` (default 90, GitHub rejects 100 MB) it is split into `name.xml.gz.part001`, `.part002`, ... The new module `evrp_bench.storage` reads all three forms; `vrprep.read_instance` and `vrprep.local_files` use it (the instance keeps its original name and `xml` extension, a split file counts once in the index). Both the VRP-REP and the Public datasets workflow use it; the run report lists every compressed file ("Large files stored compressed"). Very large XML is checked as a stream instead of being loaded into memory.
+- Files already in the repository are not touched (compressing them would not shrink the Git history).
+- Workflow input `max_file_mb` now defaults to 50. Tests: 108.
+
+## 0.11.0 — 2026-12-11
+
+Based on the first full VRP-REP run (94 of 94 datasets stored, 6,824 files, all present on disk) and the first Public datasets run.
+
+- **Fix: the index lost datasets.** Rows were matched by (variant, dataset name) and every VRP-REP item page is titled "Dataset", so datasets of the same variant overwrote each other: 94 datasets appeared as 52 rows (72 datasets, 4,926 files) although all files were stored. Rows are now matched by (variant, dataset id); an index written by the old code is repaired in place (hand-edited cells are kept, the placeholder name "Dataset" is replaced). On the real repository state this gives 121 datasets in 129 rows, 97 stored, 7,398 data files.
+- **Readable dataset names.** `vrprep.better_title` takes the name from the page `<title>`, the download file name or the first reference (for example "Montoya et al. 2017"). The harvester uses it, and `organize` now also renames `VRPREP_<V>_<id>_dataset` folders to `VRPREP_<V>_<id>_<readable-name>` and writes the titles into `data/vrprep/catalogue.json` (files are only moved).
+- **README badges**: "total datasets" counts distinct datasets, the new "index rows" badge counts rows of `data/dataset_index.csv` (one per dataset and variant), so the two numbers no longer look like a mismatch.
+- **`data/raw/README.md` is generated from the index** by `evrp index --write` (all index columns, folder links relative to `data/raw`).
+- **`evrp index --check`** exits 1 when the index, the README badges or `data/raw/README.md` are out of date.
+- **Public sources**: new adapters `cvrplib_site` (CVRPLIB by instance id; vrplib 1.3.0 uses the old CVRPLIB host and fails with 404) and `manual` (listed in the index, never downloaded). New entries: Li & Lim PDPTW 100-1000 task sets (PUB-006 to PUB-011, SINTEF TOP) and the 2021 Amazon Last Mile Routing Research Challenge dataset (PUB-012, CC BY-NC 4.0, listed only). PUB-001/002 are now marked unverified. None of the new access paths has been run live yet.
+- `CITATION.cff`: `cff-version` corrected to 1.2.0.
+- Tests: 102 (97 + 5 new) pass against the real repository state.
+
 ## 0.10.0 — 2026-12-04
 
 - **One folder per dataset again.** VRP-REP datasets are stored as `data/raw/VRPREP_<VARIANT>_<vrprep-id>_<slug>/<file>`, like the other datasets, instead of loose files in `data/raw/`. The reader still recognises loose files from earlier versions.

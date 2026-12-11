@@ -67,7 +67,7 @@ The heart of the project is one table that lists every dataset and says where it
 > **[`data/dataset_index.csv`](https://github.com/anuxlab/EVRP_Benchmark_Datasets/blob/main/data/dataset_index.csv)** - the table (open it on GitHub, in Excel or in Google Sheets)
 > **[`data/dataset_index.json`](https://github.com/anuxlab/EVRP_Benchmark_Datasets/blob/main/data/dataset_index.json)** - the same rows for programs, with the full list of files per dataset
 
-One row per dataset and problem variant. A dataset that belongs to several variants appears once for each.
+One row per dataset and problem variant. A dataset that belongs to several variants appears once for each. The **total datasets** badge counts distinct datasets; the **index rows** badge counts the rows of this table, so it is larger when a dataset belongs to several variants.
 
 | Column | What it tells you |
 |---|---|
@@ -132,7 +132,7 @@ for row in evrp.list_by_variant("VRPTW"):
 | **VRP-REP** | the public datasets of the [Vehicle Routing Problem Repository](https://www.vrp-rep.org/): classic variants (CVRP, VRPTW, MDVRP, PVRP and many more) that electric routing builds on. One folder per dataset: `VRPREP_<VARIANT>_<id>_<name>` | workflow *VRP-REP data* |
 | **Other public sources** | CVRPLIB (with best-known solutions), the EURO Meets NeurIPS 2022 real-world instances, OR-Library p-median, MDPLIB dispersion instances | workflow *Public datasets* ([list and ideas for more](https://github.com/anuxlab/EVRP_Benchmark_Datasets/blob/main/docs/DATA_SOURCES.md)) |
 
-Only datasets that their publishers list as public are used, and files above 10 MB are skipped.
+Only datasets that their publishers list as public are used, and **no file is skipped**: a file above 50 MB is stored gzip-compressed (`name.xml.gz`), and split into parts (`name.xml.gz.part001`, ...) if it would still be too large for GitHub, so every dataset is complete. `evrp` reads these files directly; to restore the original by hand use `gunzip name.xml.gz` (or `cat name.xml.gz.part* | gunzip > name.xml`).
 
 ## Repository layout
 

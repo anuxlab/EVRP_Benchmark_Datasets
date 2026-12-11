@@ -407,7 +407,7 @@ def test_already_stored_datasets_are_not_fetched_again(tmp_path):
     assert "2099-0002" not in again.stdout and "Selected: 0" in r.stdout and raw_files(root) == before
 
 
-def test_large_files_are_skipped_and_everything_else_is_kept(tmp_path):
+def test_large_files_are_stored_compressed_so_the_dataset_stays_complete(tmp_path):
     root = make_root(tmp_path)
     srv = Server(SITE)
     try:
@@ -416,16 +416,31 @@ def test_large_files_are_skipped_and_everything_else_is_kept(tmp_path):
     finally:
         srv.close()
     assert r.returncode == 0, r.stdout + r.stderr
-    assert raw_files(root) == ["VRPREP_CVRP_2099-0006_big-file-set/small.xml"]
-    assert "Large files skipped" in r.stdout and "big.xml" in r.stdout
-    r2 = None
+    assert raw_files(root) == ["VRPREP_CVRP_2099-0006_big-file-set/big.xml.gz", "VRPREP_CVRP_2099-0006_big-file-set/small.xml"]
+    assert "stored compressed" in r.stdout and "big.xml" in r.stdout and "skipped: 0" in r.stdout
+    from evrp_bench import vrprep as vr
+    insts = {f["name"]: f for f in vr.local_files(root)}
+    assert sorted(insts) == ["big", "small"] and insts["big"]["ext"] == "xml"          # the reader sees the original name
+    assert vr.read_instance(insts["big"]["path"]).errors == []                          # and can read the compressed file
+
+
+def test_a_compressed_file_that_is_still_too_big_is_split_into_parts(tmp_path):
+    root = make_root(tmp_path)
     srv = Server(SITE)
     try:
         harvest(root, "discover", "--base-url", srv.url, "--no-enumerate")
-        r2 = harvest(root, "download", "--dataset", "2099-0006", "--redownload", "--max-file-mb", "50")
+        r = harvest(root, "download", "--dataset", "2099-0006", "--max-file-mb", "1", "--part-mb", "0.05")
     finally:
         srv.close()
-    assert "VRPREP_CVRP_2099-0006_big-file-set/big.xml" in raw_files(root)
+    assert r.returncode == 0, r.stdout + r.stderr
+    names = raw_files(root)
+    parts = [n for n in names if ".gz.part" in n]
+    assert len(parts) >= 2 and parts[0].endswith(".gz.part001") and "VRPREP_CVRP_2099-0006_big-file-set/small.xml" in names
+    from evrp_bench import vrprep as vr
+    from evrp_bench import index as ix
+    assert [f["name"] for f in vr.local_files(root)].count("big") == 1                  # one logical file, not one per part
+    first = next(f for f in vr.local_files(root) if f["name"] == "big")
+    assert vr.read_instance(first["path"]).errors == []
 
 
 def test_seed_catalogue_triggers_discovery_first(tmp_path):

@@ -25,10 +25,10 @@ on:
         type: string
         default: "0"
       max_file_mb:
-        description: "Skip individual files larger than this (MB)"
+        description: "Store files larger than this (MB) gzip-compressed; nothing is skipped (split above 90 MB)"
         required: true
         type: string
-        default: "10"
+        default: "50"
       render:
         description: "Use a browser (Playwright) - needed for this site's JavaScript pages and downloads"
         required: true

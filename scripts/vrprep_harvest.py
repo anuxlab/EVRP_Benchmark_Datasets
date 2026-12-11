@@ -34,6 +34,7 @@ ROOT = Path(os.environ.get("EVRP_ROOT") or Path(__file__).resolve().parents[1]).
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 import acquire_dataset as acq  # noqa: E402  (reuses hardened request/save_url/safe_extract helpers)
+from evrp_bench import storage as st  # noqa: E402
 from evrp_bench import vrprep as vr  # noqa: E402
 
 DEFAULT_BASE = "https://www.vrp-rep.org"
@@ -166,7 +167,7 @@ def parse_dataset_page(html: str, url: str) -> dict:
     lks = links(html, url)
     m = ITEM_RE.search(urllib.parse.urlparse(url).path)
     vid = m.group(2) if m else url.rsplit("/", 1)[-1]
-    title = tp.h1 or re.sub(r"\s*-\s*VRP-REP.*$", "", tp.title) or vid
+    heading = tp.h1 or re.sub(r"\s*-\s*VRP-REP.*$", "", tp.title) or vid
     variants = [slug for slug in kind_links(lks, "variants")]
     refs = []
     for u, t in lks:
@@ -189,10 +190,12 @@ def parse_dataset_page(html: str, url: str) -> dict:
             owner = {"name": " ".join(t.split()), "url": u}
             break
     n = re.search(r"(\d+)\s+instances?", full, re.I)
+    ranked = rank_downloads(list(dict.fromkeys(downloads)), vid)
+    title = vr.better_title(heading, ranked, refs, tp.title, vid)       # the page heading is the placeholder "Dataset"
     return {"vrprep_id": vid, "title": title, "variants": variants or [], "instances": int(n.group(1)) if n else None,
-            "item_url": url, "download_urls": rank_downloads(list(dict.fromkeys(downloads)), vid), "licence_text": lic,
+            "item_url": url, "download_urls": ranked, "licence_text": lic,
             "licence_class": classify_licence(lic), "references": refs, "status": "catalogued",
-            "visibility": vis.group(1).lower() if vis else "unknown", "owner": owner, "alias": title}
+            "visibility": vis.group(1).lower() if vis else "unknown", "owner": owner, "alias": heading}
 
 
 def merge_records(static, rendered):
@@ -577,7 +580,7 @@ def process_dataset(d, args, fetch, stage_root):
         shutil.rmtree(stage)
     (stage / "downloads").mkdir(parents=True)
     rec = {"vrprep_id": vid, "title": d["title"], "variants": d["variants"], "status": "failed", "files": 0,
-           "skipped_large": [], "invalid_xml": [], "attempts": []}
+           "skipped_large": [], "compressed": [], "invalid_xml": [], "attempts": []}
     try:
         archives, rec["attempts"] = fetch(d, stage)
         for a in archives:                                   # the browser saw the rendered page: learn variants it showed
@@ -587,16 +590,15 @@ def process_dataset(d, args, fetch, stage_root):
                 rec["variants"] = d["variants"]
         acq.extract_archives(stage / "downloads")
         files = [p for p in (stage / "downloads").rglob("*") if p.is_file() and p.suffix.lower() in acq.DATA_EXTENSIONS]
-        max_file = int(args.max_file_mb * 1048576)
         keep = []
         for p in sorted(files):
             rel = p.relative_to(stage / "downloads").as_posix()
-            if p.stat().st_size > max_file:
-                rec["skipped_large"].append({"file": rel, "mb": round(p.stat().st_size / 1048576, 1)})
-            elif p.suffix.lower() == ".xml" and vr.read_instance(p).errors:
-                rec["invalid_xml"].append(rel)
-            else:
-                keep.append(p)
+            if p.suffix.lower() == ".xml":                     # very large XML is checked as a stream, not loaded as a tree
+                bad = st.xml_problem(p) if p.stat().st_size > 50 * 1048576 else (vr.read_instance(p).errors or None)
+                if bad:
+                    rec["invalid_xml"].append(rel)
+                    continue
+            keep.append(p)
         if not keep:
             raise acq.AcquisitionError("no usable data files (everything was too large or invalid)")
         variant = vr.norm_variant((d["variants"] or ["UNCLASSIFIED"])[0])
@@ -611,8 +613,10 @@ def process_dataset(d, args, fetch, stage_root):
             while dest.exists():                              # same name from two archives: keep both
                 dest = folder / f"{stem}__{n}{p.suffix}"
                 n += 1
-            dest.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(p, dest)
+            written = st.store_file(p, dest, int(args.max_file_mb * 1048576), int(args.part_mb * 1048576))   # large files: gzip / split, never skipped
+            if written[0] != dest:
+                rec["compressed"].append({"file": rel.as_posix(), "mb": round(p.stat().st_size / 1048576, 1),
+                                          "stored_as": [w.name for w in written]})
         rec["folder"] = folder.relative_to(ROOT).as_posix()
         rec["status"], rec["files"], rec["variant"] = "stored", len(keep), variant
     except DownloadFailure as e:
@@ -626,10 +630,11 @@ def finish_batch(args, results, selected, stage_root, catalogue_updated):
     stored = [r for r in results if r["status"] == "stored"]
     failed = [r for r in results if r["status"] == "failed"]
     skipped_large = sum(len(r["skipped_large"]) for r in results)
+    compressed = sum(len(r.get("compressed", [])) for r in results)
     lines = ["# VRP-REP download report", "",
              f"Selected: {len(selected)}  stored: {len(stored)} datasets / {sum(r['files'] for r in stored)} files  "
              f"failed: {len(failed)}  not attempted after repeated failures: {sum(r['status'] == 'skipped' for r in results)}  "
-             f"large files skipped: {skipped_large}", ""]
+             f"large files stored compressed: {compressed}  files skipped: {skipped_large}", ""]
     if results and not stored and failed:
         lines += ["**Nothing was stored.** `acquisition-staging/vrprep/results.json` lists every download attempt (URL, HTTP status, "
                   "WWW-Authenticate / Location / Content-Type, body snippet). HTTP 401 means the site wants credentials; do not "
@@ -639,6 +644,10 @@ def finish_batch(args, results, selected, stage_root, catalogue_updated):
         for i, r in enumerate(stored, 1):
             src = next((d["item_url"] for d in selected if d["vrprep_id"] == r["vrprep_id"]), "")
             lines.append(f"| {i} | {r['title']} ({r['vrprep_id']}) | {r.get('variant', '')} | {src} |")
+        lines.append("")
+    if compressed:
+        lines += ["## Large files stored compressed (complete, lossless)", "", "| dataset | file | MB | stored as |", "|---|---|---:|---|"]
+        lines += [f"| {r['vrprep_id']} | {x['file']} | {x['mb']} | {', '.join(x['stored_as'])} |" for r in results for x in r.get("compressed", [])]
         lines.append("")
     if skipped_large:
         lines += ["## Large files skipped", "", "| dataset | file | MB |", "|---|---|---:|"]
@@ -679,7 +688,7 @@ def cmd_download(args):
         for i, d in enumerate(selected):
             if streak >= args.abort_after:                           # do not hammer a site that keeps refusing
                 results += [{"vrprep_id": x["vrprep_id"], "title": x["title"], "variants": x["variants"], "status": "skipped",
-                             "files": 0, "skipped_large": [], "invalid_xml": [], "attempts": [],
+                             "files": 0, "skipped_large": [], "compressed": [], "invalid_xml": [], "attempts": [],
                              "error": f"not attempted after {streak} consecutive failures"} for x in selected[i:]]
                 break
             rec = process_dataset(d, args, fetch, stage_root)
@@ -692,6 +701,35 @@ def cmd_download(args):
     return finish_batch(args, results, selected, stage_root, catalogue_updated)
 
 
+def retitle_catalogue(root=None) -> dict:
+    """Give every catalogue entry a readable title (VRP-REP pages only say "Dataset"). Returns {vrprep_id: title}."""
+    path = (root or ROOT) / vr.CATALOGUE
+    cat = vr._load(path, {})
+    out = {}
+    for d in cat.get("datasets", []):
+        if vr.is_generic_title(d.get("title")):
+            d["title"] = vr.better_title(d.get("title"), d.get("download_urls"), d.get("references"), None, d["vrprep_id"])
+        out[d["vrprep_id"]] = d["title"]
+    if cat.get("datasets"):
+        path.write_text(json.dumps(cat, indent=1) + "\n")
+    return out
+
+
+def retitle_folders(raw: Path) -> int:
+    """Rename VRPREP_<V>_<id>_dataset (or a folder without slug) to VRPREP_<V>_<id>_<readable-slug>. Files are only moved."""
+    titles = retitle_catalogue()
+    renamed = 0
+    for p in sorted(raw.glob("VRPREP_*")) if raw.exists() else []:
+        info = vr.parse_folder_name(p.name) if p.is_dir() else None
+        if not info or (info.get("slug") or "dataset") != "dataset" or info["id"] not in titles:
+            continue
+        new = raw / vr.folder_name(info["variant"], info["id"], titles[info["id"]])
+        if new != p and not new.exists() and vr.slugify(titles[info["id"]]) not in ("", "dataset"):
+            shutil.move(str(p), str(new))
+            renamed += 1
+    return renamed
+
+
 def cmd_organize(args):
     """Move VRP-REP files into one folder per dataset: ``data/raw/VRPREP_<VARIANT>_<id>_<slug>/``.
 
@@ -699,6 +737,7 @@ def cmd_organize(args):
     (data/raw/vrp-rep/<VARIANT>/<id>_<slug>/...), and removes the extra metadata files those layouts produced. Files are only
     moved, never re-downloaded, so git records renames and the repository does not grow. Safe to run again."""
     raw = ROOT / vr.RAW
+    retitle_catalogue()                                                                          # readable titles first, so moved files get readable folders
     titles = {d["vrprep_id"]: d["title"] for d in vr._load(ROOT / vr.CATALOGUE, {}).get("datasets", [])}
     moved = removed = 0
 
@@ -745,7 +784,9 @@ def cmd_organize(args):
     manual = ROOT / "data" / "vrprep" / "manual"
     if manual.exists() and not any(p for p in manual.iterdir() if p.name != "README.md"):
         shutil.rmtree(manual)
+    renamed = retitle_folders(raw)
     folders = len(vr.local_folders(ROOT))
+    print(f"organize: renamed {renamed} dataset folder(s) to readable names")
     print(f"organize: moved {moved} file(s) into dataset folders ({folders} dataset folders in data/raw), removed {removed} metadata file(s)")
     return 0
 
@@ -763,7 +804,8 @@ def main(argv=None):
     ap.add_argument("--variant", help="comma-separated variant codes, e.g. VRPTW,CVRP")
     ap.add_argument("--dataset", help="comma-separated VRP-REP ids, e.g. 2014-0001")
     ap.add_argument("--max-datasets", type=int, default=0)
-    ap.add_argument("--max-file-mb", type=float, default=10.0, help="skip files larger than this")
+    ap.add_argument("--max-file-mb", type=float, default=50.0, help="store files larger than this gzip-compressed (nothing is skipped)")
+    ap.add_argument("--part-mb", type=float, default=90.0, help="split a compressed file larger than this into parts (GitHub rejects files above 100 MB)")
     ap.add_argument("--redownload", action="store_true")
     ap.add_argument("--abort-after", type=int, default=5, help="stop after this many consecutive failed datasets")
     ap.add_argument("--staging", default="acquisition-staging/vrprep")

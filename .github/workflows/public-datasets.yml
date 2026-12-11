@@ -70,16 +70,4 @@ jobs:
           set -e
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A data/raw data/dataset_index.csv data/dataset_index.json README.md
-          if git diff --cached --quiet; then echo "Nothing to commit"; exit 0; fi
-          git -c core.quotepath=false diff --cached --name-only > /tmp/changed.txt
-          git reset -q
-          split -l 1500 /tmp/changed.txt /tmp/chunk_
-          for c in /tmp/chunk_*; do
-            xargs -a "$c" -d '\n' git add -A --
-            git commit -q -m "data: public datasets (run ${{ github.run_id }}, $(basename "$c"))"
-            for i in 1 2 3; do
-              git pull --rebase -q origin "$GITHUB_REF_NAME" && git push -q origin "HEAD:$GITHUB_REF_NAME" && break
-              sleep 5
-            done
-          done
+          bash scripts/commit_chunks.sh "data: public datasets (run ${{ github.run_id }})" data/raw data/dataset_index.csv data/dataset_index.json README.md

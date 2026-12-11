@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.11.2 — 2026-12-11
+
+Based on the first `organize` run (it renamed the 94 folders and produced the expected index, but pushed nothing while the step showed green) and the second Public datasets run (index refreshed and pushed; PUB-003 stored again, unchanged).
+
+- **Fix: data workflows could finish green without pushing.** The chunked commit step ran `git pull --rebase` while later chunks were still uncommitted; Git refuses to rebase with unstaged changes, the retry loop swallowed the error, and the five local commits never reached the repository. This only showed with renames (tracked deletions); earlier runs added files only. Also, `git diff --name-only` lists only the new name of a renamed file, so the old paths were never staged. New `scripts/commit_chunks.sh` commits every chunk first (with `--no-renames`), then pulls and pushes the commits one by one, and **exits 1 when nothing could be pushed**. `vrprep-acquisition.yml`, `public-datasets.yml` and `dataset-acquisition.yml` use it. Tested against local bare repositories (rename in chunks, a commit made on the remote meanwhile, nothing to commit, unreachable remote) and rehearsed on the real repository history (94 renamed folders, 10 chunk commits, 6,824 files kept).
+- Tests: 112.
+
 ## 0.11.1 — 2026-12-11
 
 - **No dataset is stored incompletely any more.** Files above the size limit used to be skipped (default 10 MB; on your real data that limit would have cut 26 files in 6 datasets, 59% of the data). Now `--max-file-mb` (default **50**) means "store gzip-compressed": `name.xml` becomes `name.xml.gz` (lossless, deterministic bytes). If the compressed file is still above `--part-mb` (default 90, GitHub rejects 100 MB) it is split into `name.xml.gz.part001`, `.part002`, ... The new module `evrp_bench.storage` reads all three forms; `vrprep.read_instance` and `vrprep.local_files` use it (the instance keeps its original name and `xml` extension, a split file counts once in the index). Both the VRP-REP and the Public datasets workflow use it; the run report lists every compressed file ("Large files stored compressed"). Very large XML is checked as a stream instead of being loaded into memory.

@@ -110,3 +110,18 @@ Do not add time windows, prices, charging curves, fleet heterogeneity, road grad
 
 The software code is MIT-licensed. Each dataset retains its own licence and attribution requirements. Public availability does not imply redistribution rights; some datasets may only be linked with download instructions. Review the README and licence of every source folder before commercial or public redistribution.
 
+
+
+## Reading a Public datasets run
+
+| You want to know | Look at |
+|---|---|
+| Which sources worked, how long, how many files and MB | `public-sources-report.md` (also on the run page); one row per source, with the next step for every failure |
+| What happened to one source, line by line | `runner-logs/public.log`: `grep '\[PUB-005\]' runner-logs/public.log` |
+| Every HTTP request and file, with times and hashes | `runner-logs/public-events.jsonl`: `jq 'select(.source=="PUB-005" and .kind=="http")' runner-logs/public-events.jsonl` |
+| Everything about a source as data | `public-sources-results.json` (settings, HTTP counts, file list with sha256, traceback, server diagnosis) |
+| What a page or server really returned | `public-debug/PUB-005/` (`page.html`, `response-*.html`, `diagnosis.json`, `traceback.txt`) |
+| The machine, versions, disk, inputs | the first lines of `public.log` and the "Run overview" step |
+| What was committed and pushed | the "What the download changed" and "Commit and push" steps; the last line says whether the remote branch is at the pushed commit |
+
+A source that is cut by its time limit says `timed out` and names the last failed request; a source the run had no time left for says `not attempted`.

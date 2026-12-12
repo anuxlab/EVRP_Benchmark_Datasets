@@ -83,3 +83,12 @@ All sources live in `acquisition/public_sources.json`, each with authors, citati
 | PUB-036 | [RL4CO and RouteFinder - learning-based routing benchmarks and generated instances (Hugging Face)](https://huggingface.co/ai4co) | Learning-based VRP | listed only (by hand) | by hand |
 
 Notes: the Amazon Last Mile dataset is read with `aws s3 sync --no-sign-request`; the adapter measures its size first and refuses above `max_total_mb` (3000), so the repository is never filled by accident. CVRPLIB XML100 (10,000 instances) and XL are listed; they can be fetched with the `cvrplib_site` adapter once its URL scheme is confirmed (raise `id_range`).
+
+**First live runs: go in batches, not with `try`.** A run has a 15-minute limit per source and stops starting new sources after 95 minutes, but small batches are easier to read and fix:
+
+1. `PUB-018,PUB-019,PUB-020,PUB-021,PUB-022,PUB-023,PUB-004,PUB-005` (TSPLIB, OR-Library, MDPLIB: many small files)
+2. `PUB-006,PUB-007,PUB-008,PUB-009,PUB-010,PUB-011,PUB-013,PUB-014,PUB-015,PUB-016,PUB-017` (SINTEF zips)
+3. `PUB-024,PUB-025,PUB-026` (DIMACS repository, green-VRP pages)
+4. `PUB-001` (CVRPLIB by id), then `PUB-012` (Amazon, measures its size first)
+
+Each run prints one line per source and leaves `public-sources-report.md` in the artifact, also when it is cut short.

@@ -84,3 +84,30 @@ def test_a_failed_push_fails_the_step(tmp_path):
     git(work, "remote", "set-url", "origin", str(tmp_path / "does-not-exist.git"))
     r = run(work, "data/raw")
     assert r.returncode != 0 and "could not push" in r.stderr
+
+
+def test_the_output_says_what_changed_what_was_pushed_and_verifies_the_remote(tmp_path):
+    origin, work = setup(tmp_path)
+    (work / "data/raw/A_dataset").rename(work / "data/raw/A_readable")
+    (work / "README.md").write_text("v2")
+    summary = tmp_path / "summary.md"
+    r = run(work, "data/raw", "README.md", GITHUB_STEP_SUMMARY=str(summary))
+    assert r.returncode == 0, r.stderr
+    out = r.stdout
+    assert "changed files: 81 (40 added, 40 deleted, 1 modified)" in out
+    assert "committed 1/" in out and "pushed 1/" in out and "commit(s) to push" in out
+    assert "verified: origin/main is at" in out
+    head = git(work, "rev-parse", "--short=12", "HEAD").stdout.strip()
+    assert head in out and head in summary.read_text()
+    assert "Commit step:** pushed" in summary.read_text()
+    assert "data/raw/A_readable" in out                                 # the top folders that changed are listed
+
+
+def test_the_summary_records_a_failed_push(tmp_path):
+    origin, work = setup(tmp_path)
+    (work / "data/raw/C").mkdir()
+    (work / "data/raw/C/x.xml").write_text("x")
+    git(work, "remote", "set-url", "origin", str(tmp_path / "does-not-exist.git"))
+    summary = tmp_path / "summary.md"
+    r = run(work, "data/raw", GITHUB_STEP_SUMMARY=str(summary))
+    assert r.returncode != 0 and "FAILED" in summary.read_text() and "push attempt 1 failed" in r.stdout

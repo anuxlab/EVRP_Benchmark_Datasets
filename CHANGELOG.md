@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.11.5 — 2026-12-12
+
+Logging of the **Public datasets** workflow (and of the commit step used by all data workflows), so a run can be understood and a failure fixed from its log and artifact alone.
+
+- **Console log** (`runner-logs/public.log`): one line `HH:MM:SS +seconds LEVEL [PUB-nnn] message`. A run header (package version, commit, Python, OS, CPUs, memory, free disk, git and AWS CLI versions, `data/raw` size before the run, GitHub run data, options), a table of the selected sources (adapter, verified, limit, already stored files), then for every source: its settings, every HTTP request and download (URL, bytes, seconds, MB/s, sha256), what a page contained (links found, links matching), git and S3 details (commit, object count, size), the download phase, every large file (gzip/split) and the storage result (files, MB, largest files), and `END` with timing and HTTP counts. Failures are logged with the phase (download or store), the traceback, **what the server really answers** for the failing URL (an extra small request: status, redirect target, type, first bytes) and a **plain next step** (`hint:`). Sections are folded in the Actions UI and failures/timeouts become annotations on the run page.
+- **Machine-readable files** in the artifact: `public-sources-results.json` (per source: settings, timings, HTTP counts by status, bytes, every stored file with size, sha256 and storage action, traceback, diagnosis, hint), `runner-logs/public-events.jsonl` (one JSON line per event: `jq 'select(.source=="PUB-005")'`), and `public-debug/<id>/` (the page that had no matching link, HTML answers, traceback, server diagnosis). The report has timings, MB, HTTP ok/failed counts, the next step for each failed source and where to look.
+- **Workflow:** new overview step (inputs, machine, checkout, all sources), a step that shows what the download changed (changed paths, folder sizes, staging size), an index freshness check, and the artifact now includes results, events and evidence.
+- **Commit step** (`scripts/commit_chunks.sh`): prints what changed (added/modified/deleted, top folders, MB), each chunk commit, each push with its time, and checks that the remote branch is at the pushed commit; a summary line goes to the run page. New module `scripts/runlog.py`.
+- Fixed while testing: `urllib` errors from file downloads now count as HTTP failures by status.
+- Tests: 125.
+
+## 0.11.4 — 2026-12-12
+
+Based on the first `try` run of the Public datasets workflow: it hit the 2-hour job limit and was cancelled. The log was empty (Python output is buffered behind `tee`) and the report is only written at the end, so nothing showed which source was slow, and nothing was kept.
+
+- **Every source has a time limit** (`--source-minutes`, workflow input `source_minutes`, default 15; a source can set `time_limit_min`, the Amazon source has 45) and the whole run has a budget (`--budget-minutes 95`): sources that do not fit are recorded as `not attempted` and the run ends normally. The limit also stops adapters that swallow errors in loops (`SourceTimeout` is a `BaseException`) and kills a running `git clone` or `aws s3 sync`. Nothing of a timed-out source is stored.
+- **Progress and survivable output:** `python -u`, a timestamped line per source (`[3/29] PUB-005 ... stored in 41 s`), and the report is rewritten after every source. The index refresh, the artifact upload and the commit step now run even when the download step fails or times out (step limit 105 min, job limit 120), so finished sources are committed.
+- **CVRPLIB by id** no longer accepts any answer as an instance: an HTML page or an empty body counts as a miss (a site that answers 200 for unknown ids would have kept the 2,000-id loop running for about an hour). Requests time out after 20 s.
+- Tests: 119.
+
 ## 0.11.3 — 2026-12-11
 
 - **Public sources: 15 to 36 entries, 29 of them with an automatic download path** (10 more are listed only). New adapters: `page_files` (every file or zip linked from a page that matches a pattern; zips are extracted), `s3_public` (public S3 bucket without an account, size measured first and capped by `max_total_mb`) and `git` can now take a whole repository filtered by file extension (`path: "."`, `include_ext`).

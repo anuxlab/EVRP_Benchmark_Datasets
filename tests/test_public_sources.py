@@ -4,7 +4,9 @@ import http.server
 import importlib.util
 import io
 import json
+import hashlib
 import os
+import time
 import shutil
 import socketserver
 import subprocess
@@ -39,7 +41,7 @@ def src(id_, adapter, **kw):
 
 
 def args(m, **kw):
-    return types.SimpleNamespace(source=kw.get("source"), all=kw.get("all", False), try_all=kw.get("try_all", False), max_file_mb=kw.get("max_file_mb", 10.0), part_mb=kw.get("part_mb", 90.0),
+    return types.SimpleNamespace(source=kw.get("source"), all=kw.get("all", False), try_all=kw.get("try_all", False), source_minutes=kw.get("source_minutes", 15), budget_minutes=kw.get("budget_minutes", 0), events=kw.get("events"), debug_dir=kw.get("debug_dir"), results=kw.get("results"), max_file_mb=kw.get("max_file_mb", 10.0), part_mb=kw.get("part_mb", 90.0),
                                  staging=str(kw["staging"]), report=str(kw["report"]))
 
 
@@ -269,3 +271,139 @@ def test_try_all_selects_unverified_sources_but_never_listed_only_ones(tmp_path)
         site.close()
     report = (tmp_path / "r1.md").read_text()
     assert code == 0 and "PUB-T12" in report and "PUB-T14" in report and "PUB-T13" not in report and "Stored: 1 of 2" in report
+
+
+def _hang(src, stage):
+    time.sleep(30)
+
+
+def _hang_and_swallow(src, stage):
+    while True:                                    # like the id loops of the real adapters: a broad except that would hide a timeout
+        try:
+            time.sleep(0.05)
+        except Exception:                          # noqa: BLE001
+            pass
+
+
+def test_a_source_that_hangs_is_stopped_and_the_next_one_still_runs(tmp_path, capsys):
+    site = Site({"/f/1.txt": b"1"})
+    try:
+        root = make_root(tmp_path, [src("PUB-T20", "hang", time_limit_min=0.01), src("PUB-T21", "hang_swallow", time_limit_min=0.01),
+                                    src("PUB-T22", "files", urls=[site.url + "/f/1.txt"])])
+        m = load_module(root)
+        m.ADAPTERS["hang"], m.ADAPTERS["hang_swallow"] = _hang, _hang_and_swallow
+        calls = []
+        real = m.write_report
+        m.write_report = lambda *a, **k: (calls.append(1), real(*a, **k))[1]
+        t0 = time.monotonic()
+        code = m.cmd_download(args(m, source="PUB-T20,PUB-T21,PUB-T22", staging=tmp_path / "s", report=tmp_path / "r.md"))
+    finally:
+        site.close()
+    out = capsys.readouterr().out
+    report = (tmp_path / "r.md").read_text()
+    assert time.monotonic() - t0 < 10 and code == 0
+    assert report.count("timed out") == 2 and "| stored |" in report
+    assert "[1/3] PUB-T20" in out and "[3/3] PUB-T22 stored" in out          # progress lines
+    assert len(calls) == 4                                                    # a report after every source, then the final one
+    assert not (root / "data/raw/FOLDER_PUB-T20").exists()
+
+
+def test_the_time_budget_stops_new_sources_from_starting(tmp_path):
+    root = make_root(tmp_path, [src("PUB-T23", "hang"), src("PUB-T24", "hang")])
+    m = load_module(root)
+    m.ADAPTERS["hang"] = _hang
+    m.cmd_download(args(m, source="PUB-T23,PUB-T24", staging=tmp_path / "s", report=tmp_path / "r.md", budget_minutes=0.01))
+    report = (tmp_path / "r.md").read_text()
+    assert "timed out" in report and "not attempted" in report and "time budget used up" in report
+
+
+def test_cvrplib_site_treats_html_answers_as_misses(tmp_path):
+    html = b"<!DOCTYPE html><html><body>Not found</body></html>"
+    inst = lambda n: f"NAME : {n}\nDIMENSION : 3\n".encode()
+    site = Site({f"/dl/instance/{i}": html for i in range(1, 30)} | {"/dl/instance/1": inst("A"), "/dl/instance/4": inst("B")})
+    try:
+        root = make_root(tmp_path, [src("PUB-T25", "cvrplib_site", base=site.url + "/dl", id_range=[1, 29], max_miss=3, delay=0)])
+        m = load_module(root)
+        r = m.store(m.load_sources(root)[0], args(m, staging=tmp_path / "s", report=tmp_path / "r.md"))
+        only_html = m.store({**m.load_sources(root)[0], "id_range": [5, 29]}, args(m, staging=tmp_path / "s2", report=tmp_path / "r.md"))
+    finally:
+        site.close()
+    assert r["status"] == "stored" and r["files"] == 2          # ids 2-3 are HTML (2 misses, below 3), id 4 is valid, then 3 misses stop it
+    assert only_html["status"] == "failed" and "no instance found" in only_html["error"]
+
+
+def _events(path):
+    return [json.loads(line) for line in Path(path).read_text().splitlines()]
+
+
+def test_the_log_tells_the_whole_story_of_a_successful_source(tmp_path, capsys):
+    site = Site({"/f/1.txt": b"hello", "/f/2.txt": b"world!"})
+    try:
+        root = make_root(tmp_path, [src("PUB-T30", "files", urls=[site.url + "/f/1.txt", site.url + "/f/2.txt"])])
+        m = load_module(root)
+        code = m.cmd_download(args(m, source="PUB-T30", staging=tmp_path / "s", report=tmp_path / "r.md", events=tmp_path / "ev.jsonl",
+                                   debug_dir=tmp_path / "dbg", results=tmp_path / "res.json"))
+    finally:
+        site.close()
+    out = capsys.readouterr().out
+    assert code == 0
+    for needle in ("python ", "data/raw before the run", "options: source='PUB-T30'", "=== [1/1] PUB-T30 ===", "START files", "config {", "time limit 15.0 min",
+                   "download http://", "-> 1.txt", "sha256", "download phase done", "stored 2 files", "END stored", "RUN DONE"):
+        assert needle in out, needle
+    res = json.loads((tmp_path / "res.json").read_text())
+    r = res["sources"][0]
+    assert res["final"] is True and r["status"] == "stored" and r["files"] == 2 and r["seconds"] >= 0
+    assert r["http"]["downloads"] == 2 and r["http"]["bytes"] == 11 and r["http"]["failures"] == 0 and r["http"]["status"] == {"200": 2}
+    assert r["config"]["adapter"] == "files" and "urls" in r["config"]
+    d = {x["path"]: x for x in r["file_details"]}
+    assert d["1.txt"]["sha256"] == hashlib.sha256(b"hello").hexdigest() and d["2.txt"]["bytes"] == 6 and d["1.txt"]["action"] == "copied"
+    events = _events(tmp_path / "ev.jsonl")
+    kinds = [e["kind"] for e in events]
+    assert kinds[0] == "run_start" and kinds[-1] == "run_end" and {"source_start", "http", "source_stored", "source_end"} <= set(kinds)
+    assert events[0]["environment"]["version"] and "python" in events[0]["environment"]
+    http = [e for e in events if e["kind"] == "http"]
+    assert len(http) == 2 and all(e["url"].startswith("http://") and e["ok"] and e["source"] == "PUB-T30" for e in http)
+
+
+def test_a_failure_leaves_traceback_server_answer_hint_and_evidence(tmp_path, capsys, monkeypatch):
+    monkeypatch.setenv("GITHUB_ACTIONS", "true")
+    site = Site({"/f/1.txt": b"x"}, {"/list.html": '<a href="a.pdf">a</a>'})
+    try:
+        root = make_root(tmp_path, [src("PUB-T31", "files", urls=[site.url + "/f/missing.txt"]),
+                                    src("PUB-T32", "page_files", page=site.url + "/list.html", pattern=r"\.zip$", delay=0)])
+        m = load_module(root)
+        code = m.cmd_download(args(m, source="PUB-T31,PUB-T32", staging=tmp_path / "s", report=tmp_path / "r.md", events=tmp_path / "ev.jsonl",
+                                   debug_dir=tmp_path / "dbg", results=tmp_path / "res.json"))
+    finally:
+        site.close()
+    out = capsys.readouterr().out
+    assert code == 1
+    assert "FAILED in the download phase" in out and "diagnosis of" in out and "hint: link not found" in out
+    assert "::error title=PUB-T31 failed::" in out and "::group::" in out                                        # annotations and folding in Actions
+    r1, r2 = json.loads((tmp_path / "res.json").read_text())["sources"]
+    assert "Traceback" in r1["traceback"] and r1["diagnosis"]["status"] == 404 and r1["http"]["failures"] == 1 and r1["http"]["status"] == {"404": 1}
+    assert "traceback.txt" in " ".join(r1["debug_files"]) and "diagnosis.json" in " ".join(r1["debug_files"])
+    assert "no link matching" in r2["error"] and (tmp_path / "dbg/PUB-T32/page.html").read_text().startswith("<a href")    # the page that had no match
+    assert "fix pattern" in r2["hint"]
+    report = (tmp_path / "r.md").read_text()
+    assert "**next:**" in report and "Where to look for each source" in report and "PUB-T31" in report and "server said: 404" in report
+    assert any(e["kind"] == "diagnosis" and e["status"] == 404 for e in _events(tmp_path / "ev.jsonl"))
+
+
+def test_runlog_saves_capped_debug_files_and_valid_event_lines(tmp_path):
+    import runlog
+    log = runlog.RunLog(events=tmp_path / "e.jsonl", debug_dir=tmp_path / "d")
+    log.tag = "PUB-X"
+    log.event("something", value=3, path=Path("a/b"))
+    path = log.save_debug("big page.html", "x" * 500, limit=100)
+    assert Path(path).stat().st_size == 100 and path.endswith("PUB-X/big_page.html")
+    lines = [json.loads(l) for l in (tmp_path / "e.jsonl").read_text().splitlines()]
+    assert lines[0]["kind"] == "something" and lines[0]["source"] == "PUB-X" and lines[0]["path"] == "a/b" and lines[1]["truncated"] is True
+
+
+def test_hints_name_the_next_step_for_the_usual_failures(tmp_path):
+    root = make_root(tmp_path, [])
+    m = load_module(root)
+    for error, word in (("AcquisitionError: HTTP 403 for http://x", "blocks automated"), ("SourceTimeout: timed out after 15.0 min", "time_limit_min"),
+                        ("AcquisitionError: no instance found at x", "URL scheme"), ("AcquisitionError: Network error for x", "DNS"), ("weird", "")):
+        assert word in m.hint_for(error), error

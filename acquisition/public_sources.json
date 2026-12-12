@@ -189,7 +189,8 @@
    "verified": false,
    "note": "public S3 bucket, no AWS account needed; sync command confirmed by two pages (registry.opendata.aws and math.uwaterloo.ca/tsp/amz). Size not known: the adapter measures it first and refuses above max_total_mb (3000), compresses files above 50 MB. 6,112 training + 3,072 evaluation routes.",
    "s3_uri": "s3://amazon-last-mile-challenges/almrrc2021/",
-   "max_total_mb": 3000
+   "max_total_mb": 3000,
+   "time_limit_min": 45
   },
   {
    "id": "PUB-013",

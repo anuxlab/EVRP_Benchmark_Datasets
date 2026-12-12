@@ -180,7 +180,7 @@ def test_the_shipped_config_is_sound():
     cfg = json.loads((ROOT / "acquisition/public_sources.json").read_text())["sources"]
     assert len({s["id"] for s in cfg}) == len(cfg) and len({s["folder"] for s in cfg}) == len(cfg)
     for s in cfg:
-        assert s["adapter"] in {"vrplib", "git", "files", "zip", "page_links", "cvrplib_site", "page_files", "s3_public", "manual"} and s["variant"] and s["source_url"].startswith("http")
+        assert s["adapter"] in {"vrplib", "git", "files", "zip", "page_links", "cvrplib_site", "page_files", "s3_public", "zenodo", "mendeley", "dryad", "manual"} and s["variant"] and s["source_url"].startswith("http")
         assert {"authors", "citation", "cited_source_link", "verified"} <= set(s)
 
 
@@ -407,3 +407,93 @@ def test_hints_name_the_next_step_for_the_usual_failures(tmp_path):
     for error, word in (("AcquisitionError: HTTP 403 for http://x", "blocks automated"), ("SourceTimeout: timed out after 15.0 min", "time_limit_min"),
                         ("AcquisitionError: no instance found at x", "URL scheme"), ("AcquisitionError: Network error for x", "DNS"), ("weird", "")):
         assert word in m.hint_for(error), error
+
+
+def test_zenodo_adapter_downloads_the_files_of_a_record_and_extracts_zips(tmp_path):
+    zipped = zipbytes({"inst/a1.txt": "1", "inst/a2.txt": "2"})
+    site = Site({"/f/readme.csv": b"x,y\n", "/f/set.zip": zipped}, {})
+    meta = {"doi": "10.5281/zenodo.555", "metadata": {"title": "Two-echelon EVRP"}, "files": [
+        {"key": "readme.csv", "size": 4, "checksum": "md5:1", "links": {"self": site.url + "/f/readme.csv"}},
+        {"key": "set.zip", "size": len(zipped), "checksum": "md5:2", "links": {"self": site.url + "/f/set.zip"}}]}
+    site.files["/api/records/555"] = json.dumps(meta).encode()
+    try:
+        root = make_root(tmp_path, [src("PUB-T40", "zenodo", record="555", base=site.url)])
+        m = load_module(root)
+        r = m.store(m.load_sources(root)[0], args(m, staging=tmp_path / "s", report=tmp_path / "r.md"))
+        too_big = m.store({**m.load_sources(root)[0], "max_total_mb": 0.000001}, args(m, staging=tmp_path / "s2", report=tmp_path / "r.md"))
+        none = m.store({**m.load_sources(root)[0], "pattern": r"\.nothing$"}, args(m, staging=tmp_path / "s3", report=tmp_path / "r.md"))
+    finally:
+        site.close()
+    folder = root / "data/raw/FOLDER_PUB-T40"
+    assert r["status"] == "stored" and sorted(p.relative_to(folder).as_posix() for p in folder.rglob("*") if p.is_file()) == ["inst/a1.txt", "inst/a2.txt", "readme.csv"]
+    assert too_big["status"] == "failed" and "above max_total_mb" in too_big["error"] and none["status"] == "failed" and "no file matching" in none["error"]
+
+
+def test_mendeley_adapter_uses_the_zip_and_falls_back_to_the_file_list(tmp_path):
+    zipped = zipbytes({"inst/e1.txt": "1"})
+    ok = Site({"/public-api/zip/abc123/download/1": zipped})
+    try:
+        root = make_root(tmp_path, [src("PUB-T41", "mendeley", dataset="abc123", version=1, base=ok.url)])
+        m = load_module(root)
+        r1 = m.store(m.load_sources(root)[0], args(m, staging=tmp_path / "s", report=tmp_path / "r.md"))
+    finally:
+        ok.close()
+    assert r1["status"] == "stored" and (root / "data/raw/FOLDER_PUB-T41/inst/e1.txt").exists()
+    files = Site({"/public-files/datasets/abc123/files/f2/file_downloaded": b"B"})
+    files.files["/public-api/datasets/abc123/files?folder_id=root&version=1"] = json.dumps([{"id": "f1", "filename": "a.csv", "content_details": {"download_url": files.url + "/direct/a.csv"}},
+                                                                   {"id": "f2", "filename": "b.csv"}]).encode()
+    files.files["/direct/a.csv"] = b"A"
+    try:
+        root2 = make_root(tmp_path / "two", [src("PUB-T42", "mendeley", dataset="abc123", version=1, base=files.url)])
+        m2 = load_module(root2)
+        r2 = m2.store(m2.load_sources(root2)[0], args(m2, staging=tmp_path / "s2", report=tmp_path / "r2.md"))
+        bad = m2.store({**m2.load_sources(root2)[0], "dataset": "nothere"}, args(m2, staging=tmp_path / "s3", report=tmp_path / "r3.md"))
+    finally:
+        files.close()
+    folder = root2 / "data/raw/FOLDER_PUB-T42"
+    assert r2["status"] == "stored" and sorted(p.name for p in folder.iterdir()) == ["a.csv", "b.csv"]
+    assert bad["status"] == "failed" and "every strategy failed" in bad["error"] and "zip:" in bad["error"] and "file list:" in bad["error"]
+
+
+def test_dryad_adapter_takes_the_dataset_zip(tmp_path):
+    site = Site({"/api/v2/datasets/doi%3A10.5061%2Fdryad.xyz/download": zipbytes({"data/p1.csv": "1"})})
+    try:
+        root = make_root(tmp_path, [src("PUB-T43", "dryad", doi="10.5061/dryad.xyz", base=site.url)])
+        m = load_module(root)
+        r = m.store(m.load_sources(root)[0], args(m, staging=tmp_path / "s", report=tmp_path / "r.md"))
+    finally:
+        site.close()
+    assert r["status"] == "stored" and (root / "data/raw/FOLDER_PUB-T43/data/p1.csv").exists()
+
+
+def test_page_files_can_exclude_links_by_pattern(tmp_path):
+    site = Site({"/z/keep1.zip": zipbytes({"a.txt": "1"}), "/z/S-C1-200.zip": zipbytes({"b.txt": "2"}), "/z/all.zip": zipbytes({"c.txt": "3"})},
+                {"/p.html": '<a href="z/keep1.zip">1</a><a href="z/S-C1-200.zip">2</a><a href="z/all.zip">3</a>'})
+    try:
+        root = make_root(tmp_path, [src("PUB-T44", "page_files", page=site.url + "/p.html", pattern=r"\.zip$", exclude=r"/S-[A-Z0-9]+-\d+\.zip$|/all\.zip$", delay=0)])
+        m = load_module(root)
+        r = m.store(m.load_sources(root)[0], args(m, staging=tmp_path / "s", report=tmp_path / "r.md"))
+    finally:
+        site.close()
+    assert r["status"] == "stored" and [p.name for p in (root / "data/raw/FOLDER_PUB-T44").rglob("*") if p.is_file()] == ["a.txt"]
+
+
+def test_s3_adapter_logs_the_size_by_folder_even_when_it_refuses(tmp_path, monkeypatch, capsys):
+    fake = tmp_path / "bin"
+    fake.mkdir()
+    (fake / "aws").write_text('#!/bin/bash\nif [ "$2" = "ls" ]; then\n'
+        'echo "2026-01-01 00:00:00 3000000 almrrc2021/train/model_build_inputs/route_data.json"\n'
+        'echo "2026-01-01 00:00:00 9000000 almrrc2021/train/model_build_inputs/travel_times.json"\n'
+        'echo "2026-01-01 00:00:00 1000000 almrrc2021/eval/model_apply_inputs/new_route_data.json"\n'
+        'echo; echo "Total Objects: 3"; echo "   Total Size: 13000000"; exit 0; fi\nexit 2\n')
+    (fake / "aws").chmod(0o755)
+    monkeypatch.setenv("PATH", f"{fake}{os.pathsep}{os.environ['PATH']}")
+    root = make_root(tmp_path, [src("PUB-T45", "s3_public", s3_uri="s3://x/almrrc2021/", max_total_mb=1)])
+    m = load_module(root)
+    r = m.store(m.load_sources(root)[0], args(m, staging=tmp_path / "s", report=tmp_path / "r.md"))
+    out = capsys.readouterr().out
+    assert r["status"] == "failed" and "above max_total_mb" in r["error"]
+    assert "size by folder" in out
+    assert any("11.4 MB" in l and l.rstrip().endswith("almrrc2021/train/model_build_inputs/") for l in out.splitlines())      # 3 MB + 9 MB in one folder
+    assert any("1.0 MB" in l and l.rstrip().endswith("almrrc2021/eval/model_apply_inputs/") for l in out.splitlines())
+    assert "largest files: travel_times.json 9 MB" in out or "largest files: travel_times.json 9 MB" in out.replace("  ", " ")

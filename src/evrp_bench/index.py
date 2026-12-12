@@ -27,7 +27,7 @@ REPO_URL = "https://github.com/anuxlab/EVRP_Benchmark_Datasets"
 BRANCH = "main"
 CSV_PATH = Path("data") / "dataset_index.csv"
 JSON_PATH = Path("data") / "dataset_index.json"
-DATA_EXT = {".evrp", ".txt", ".xml", ".csv", ".vrp", ".dat", ".tsp", ".sol", ".zip", ".json"}
+DATA_EXT = {".evrp", ".txt", ".xml", ".csv", ".vrp", ".dat", ".tsp", ".sol", ".zip", ".json", ".xlsx", ".xls", ".tsv", ".atsp", ".sop", ".tour", ".dzn"}
 SKIP_NAMES = {"dataset.json", "README.md", "checksums.sha256", ".gitkeep"}
 STATS_START, STATS_END = "<!-- INDEX-BADGES:START -->", "<!-- INDEX-BADGES:END -->"
 RAW_README = Path("data") / "raw" / "README.md"
@@ -157,6 +157,8 @@ def _public_rows(root: Path, repo_url, branch) -> list:
         return []
     rows = []
     for src in json.loads(cfg.read_text())["sources"]:
+        if src.get("registry_id"):                                   # fills a registry dataset (same folder): that dataset has its own row
+            continue
         folder = f"data/raw/{src['folder']}"
         files = [p.relative_to(root).as_posix() for p in sorted((root / folder).rglob("*")) if p.is_file() and not p.name.lower().startswith("readme") and not storage.is_extra_part(p.name)] \
             if (root / folder).is_dir() else []
@@ -222,6 +224,8 @@ def build_index(root=None, repo_url=REPO_URL, branch=BRANCH) -> list:
             merged.update(dataset_id=g["dataset_id"], files=g["files"])
         else:
             merged.update(dataset_id=prev.get("dataset_id"), files=prev.get("files", []))
+        if g is None and str(ident or "").startswith("PUB-"):      # a public source that was removed or now fills a registry dataset
+            continue
         if k in seen:                                              # an old, merged row now covered by a more exact one
             continue
         out.append(merged)

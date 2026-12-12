@@ -256,3 +256,20 @@ def test_raw_readme_is_generated_from_the_index_and_check_detects_drift(tmp_path
     assert "index rows" in (root / "README.md").read_text()
     (root / ix.RAW_README).write_text("hand edited\n")
     assert any("data/raw/README.md" in p for p in ix.check_index(root))
+
+
+
+def test_public_sources_that_fill_a_registry_dataset_get_no_row_of_their_own_and_stale_rows_disappear(tmp_path):
+    root = make_root(tmp_path, with_raw=False)
+    (root / "acquisition").mkdir(exist_ok=True)
+    cfg = root / "acquisition" / "public_sources.json"
+    base = {"variant": "CVRP", "folder": "F1", "adapter": "files", "authors": "A", "citation": "C", "cited_source_link": "http://x", "source_url": "http://x"}
+    cfg.write_text(json.dumps({"sources": [{"id": "PUB-A", "name": "Alpha", **base}, {"id": "PUB-B", "name": "Beta", **{**base, "folder": "F2"}}]}))
+    ix.write_index(root)
+    assert {r["dataset_name"] for r in read(root)} >= {"Alpha", "Beta"}
+    # PUB-B is removed, PUB-A now fills a registry dataset: neither keeps a row, the others stay
+    cfg.write_text(json.dumps({"sources": [{"id": "PUB-A", "name": "Alpha", "registry_id": "EVRP-001", **base}]}))
+    before = len(read(root))
+    ix.write_index(root)
+    names = {r["dataset_name"] for r in read(root)}
+    assert "Alpha" not in names and "Beta" not in names and len(read(root)) == before - 2

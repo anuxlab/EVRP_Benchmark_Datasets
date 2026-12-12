@@ -5,7 +5,7 @@
     python scripts/public_sources.py download --source PUB-003,PUB-004 [--max-file-mb 10]
     python scripts/public_sources.py download --all            # every source marked verified
 
-Adapters: ``page_files`` (every file or zip linked from a page), ``s3_public`` (public S3 bucket, size-capped), ``cvrplib_site`` (CVRPLIB site, instance by id), ``manual`` (listed in the index only, never downloaded),
+Adapters: ``zenodo``, ``mendeley``, ``dryad`` (public records of those hosts), ``page_files`` (every file or zip linked from a page), ``s3_public`` (public S3 bucket, size-capped), ``cvrplib_site`` (CVRPLIB site, instance by id), ``manual`` (listed in the index only, never downloaded),
 ``vrplib`` (CVRPLIB through the vrplib package; vrplib 1.3.0 still uses the old CVRPLIB host and fails with 404), ``git`` (one folder of a Git repository), ``files`` (numbered URLs),
 ``page_links`` (a link on a web page), ``zip`` (a direct archive URL). Files above --max-file-mb are stored gzip-compressed (and split above --part-mb): nothing is skipped.
 """
@@ -101,11 +101,10 @@ def adapter_files(src, stage: Path):
     return len(urls)
 
 
-def adapter_zip(src, stage: Path):
-    name = urllib.parse.urlparse(src["url"]).path.rsplit("/", 1)[-1] or "download.zip"
-    _fetch_url(src["url"], stage / "_archives" / name)
+def _unpack_archives(stage: Path, label: str) -> int:
+    """Extract every archive in <stage>/_archives (safe extraction), move the content up into <stage>, drop the archives."""
     acq.extract_archives(stage / "_archives")
-    LOG.info(f"extracted {name}: {sum(1 for f in (stage / '_archives').rglob('*') if f.is_file())} files incl. the archive itself")
+    LOG.info(f"extracted {label}: {sum(1 for f in (stage / '_archives').rglob('*') if f.is_file())} files incl. the archive itself")
     for d in sorted((stage / "_archives").iterdir()):
         if d.is_dir():
             for f in d.rglob("*"):
@@ -115,6 +114,86 @@ def adapter_zip(src, stage: Path):
                     shutil.move(str(f), str(t))
     shutil.rmtree(stage / "_archives", ignore_errors=True)
     return sum(1 for f in stage.rglob("*") if f.is_file())
+
+
+def adapter_zip(src, stage: Path):
+    name = urllib.parse.urlparse(src["url"]).path.rsplit("/", 1)[-1] or "download.zip"
+    _fetch_url(src["url"], stage / "_archives" / name)
+    return _unpack_archives(stage, name)
+
+
+def _json(url: str, timeout: int = 60):
+    return json.loads(acq.request(url, timeout=timeout, max_bytes=20 * 1024 * 1024).decode("utf-8", "replace"))
+
+
+def adapter_zenodo(src, stage: Path):
+    """All files of a Zenodo record (public records need no account): the record's metadata is read through the API, then every file
+    (or those matching ``pattern``) is downloaded; zip files are extracted. Refuses above ``max_total_mb`` (default 1500)."""
+    rec = str(src["record"])
+    base = src.get("base", "https://zenodo.org").rstrip("/")
+    meta = _json(f"{base}/api/records/{rec}")
+    files = meta.get("files") or []
+    title = ((meta.get("metadata") or {}).get("title") or "?")
+    total = sum(int(f.get("size") or 0) for f in files)
+    LOG.info(f"zenodo record {rec}: {title[:80]!r}, {len(files)} file(s), {total / 1048576:.1f} MB, doi {meta.get('doi') or (meta.get('metadata') or {}).get('doi')}")
+    LOG.event("zenodo_record", record=rec, title=title, files=[{"key": f.get("key"), "size": f.get("size"), "checksum": f.get("checksum")} for f in files])
+    if total > float(src.get("max_total_mb", 1500)) * 1048576:
+        raise acq.AcquisitionError(f"zenodo record {rec} holds {total / 1048576:.0f} MB, above max_total_mb={src.get('max_total_mb', 1500)}: raise it on purpose")
+    pat = re.compile(src["pattern"], re.I) if src.get("pattern") else None
+    chosen = [f for f in files if not pat or pat.search(f.get("key") or "")]
+    if not chosen:
+        raise acq.AcquisitionError(f"zenodo record {rec} has no file matching {src.get('pattern')!r} (files: {[f.get('key') for f in files][:10]})")
+    has_zip = False
+    for f in chosen:
+        key = f.get("key") or f.get("filename")
+        url = (f.get("links") or {}).get("self") or f"{base}/api/records/{rec}/files/{urllib.parse.quote(key)}/content"
+        is_zip = key.lower().endswith(".zip") and src.get("extract", True)
+        has_zip = has_zip or is_zip
+        _fetch_url(url, stage / ("_archives" if is_zip else "") / key)
+        time.sleep(float(src.get("delay", 0.2)))
+    return _unpack_archives(stage, f"zenodo {rec}") if has_zip else sum(1 for f in stage.rglob("*") if f.is_file())
+
+
+def adapter_mendeley(src, stage: Path):
+    """A public Mendeley Data dataset, tried in two ways (both unauthenticated; the log says which one worked):
+    1. the dataset as one zip (``public-api/zip/<id>/download/<version>``); 2. the file list (``public-api/datasets/<id>/files``) and each file."""
+    ds, ver = src["dataset"], str(src.get("version", 1))
+    base = src.get("base", "https://data.mendeley.com").rstrip("/")
+    problems = []
+    zip_url = f"{base}/public-api/zip/{ds}/download/{ver}"
+    LOG.info(f"mendeley {ds} v{ver}: strategy 1, whole dataset as zip: {zip_url}")
+    try:
+        _fetch_url(zip_url, stage / "_archives" / f"{ds}-v{ver}.zip")
+        return _unpack_archives(stage, f"mendeley {ds}")
+    except Exception as e:  # noqa: BLE001  (the next strategy may work)
+        problems.append(f"zip: {type(e).__name__}: {str(e)[:160]}")
+        LOG.warn(f"strategy 1 failed: {problems[-1]}", title=f"{src['id']} mendeley zip")
+        shutil.rmtree(stage / "_archives", ignore_errors=True)
+    list_url = f"{base}/public-api/datasets/{ds}/files?folder_id=root&version={ver}"
+    LOG.info(f"mendeley {ds} v{ver}: strategy 2, file list: {list_url}")
+    try:
+        items = _json(list_url)
+        items = items if isinstance(items, list) else (items.get("files") or items.get("items") or [])
+        LOG.event("mendeley_files", dataset=ds, files=[{"name": i.get("filename") or i.get("name"), "id": i.get("id")} for i in items][:200])
+        if not items:
+            raise acq.AcquisitionError("the file list is empty")
+        for it in items:
+            name = it.get("filename") or it.get("name") or it["id"]
+            url = (it.get("content_details") or {}).get("download_url") or f"{base}/public-files/datasets/{ds}/files/{it['id']}/file_downloaded"
+            _fetch_url(url, stage / "_archives" / name if name.lower().endswith(".zip") else stage / name)
+            time.sleep(float(src.get("delay", 0.2)))
+        return _unpack_archives(stage, f"mendeley {ds}") if (stage / "_archives").exists() else sum(1 for f in stage.rglob("*") if f.is_file())
+    except Exception as e:  # noqa: BLE001
+        problems.append(f"file list: {type(e).__name__}: {str(e)[:160]}")
+    raise acq.AcquisitionError("mendeley: every strategy failed - " + " | ".join(problems))
+
+
+def adapter_dryad(src, stage: Path):
+    """A public Dryad dataset as one zip through the Dryad API (``/api/v2/datasets/doi:<doi>/download``)."""
+    url = src.get("base", "https://datadryad.org").rstrip("/") + "/api/v2/datasets/" + urllib.parse.quote("doi:" + src["doi"], safe="") + "/download"
+    LOG.info(f"dryad {src['doi']}: {url}")
+    _fetch_url(url, stage / "_archives" / "dryad.zip")
+    return _unpack_archives(stage, f"dryad {src['doi']}")
 
 
 def adapter_page_links(src, stage: Path):
@@ -174,12 +253,14 @@ def adapter_page_files(src, stage: Path):
     parser = acq.AnchorParser()
     parser.feed(html)
     pat = re.compile(src["pattern"], re.I)
+    skip = re.compile(src["exclude"], re.I) if src.get("exclude") else None
     urls = []
     for href, _text in parser.links:
         if not href:
             continue
         u = urllib.parse.urljoin(page, href).split("#")[0]
-        if pat.search(urllib.parse.urlparse(u).path) and u not in urls:
+        path = urllib.parse.urlparse(u).path
+        if pat.search(path) and not (skip and skip.search(path)) and u not in urls:
             urls.append(u)
     urls = urls[: int(src.get("max_files", 5000))]
     LOG.info(f"page {page}: {len(parser.links)} links, {len(urls)} match {src['pattern']!r}; first: {urls[:3]}")
@@ -214,6 +295,22 @@ def adapter_s3_public(src, stage: Path):
         raise acq.AcquisitionError("aws s3 ls failed: " + (ls.stderr or ls.stdout)[-300:])
     m = re.search(r"Total Size:\s*(\d+)", ls.stdout)
     total = int(m.group(1)) if m else 0
+    groups, biggest = {}, []
+    depth = int(src.get("breakdown_depth", 3))
+    for line in ls.stdout.splitlines():
+        mm = re.match(r"\s*\S+\s+\S+\s+(\d+)\s+(.+)$", line)
+        if mm:
+            size, key = int(mm.group(1)), mm.group(2)
+            parts = key.split("/")
+            grp = "/".join(parts[: max(1, min(len(parts) - 1, depth))]) + "/"
+            groups[grp] = groups.get(grp, 0) + size
+            biggest.append((size, key))
+    LOG.info(f"size by folder (depth {depth}):")
+    for grp, size in sorted(groups.items(), key=lambda kv: -kv[1])[:25]:
+        LOG.info(f"  {size / 1048576:>10,.1f} MB  {grp}")
+    LOG.info("largest files: " + "; ".join(f"{k.rsplit('/', 1)[-1]} {sz / 1048576:,.0f} MB" for sz, k in sorted(biggest, reverse=True)[:8]))
+    LOG.event("s3_breakdown", depth=depth, groups={g: v for g, v in sorted(groups.items(), key=lambda kv: -kv[1])[:60]},
+              largest=[{"key": k, "bytes": sz} for sz, k in sorted(biggest, reverse=True)[:20]])
     objects = re.search(r"Total Objects:\s*(\d+)", ls.stdout)
     LOG.info(f"{uri}: {objects.group(1) if objects else '?'} objects, {total / 1048576:,.0f} MB (limit {float(src.get('max_total_mb', 1500)):,.0f} MB)")
     LOG.event("s3_size", uri=uri, objects=int(objects.group(1)) if objects else None, bytes=total)
@@ -291,7 +388,7 @@ def adapter_manual(src, stage: Path):
 
 
 ADAPTERS = {"vrplib": adapter_vrplib, "git": adapter_git, "files": adapter_files, "zip": adapter_zip, "page_links": adapter_page_links,
-            "cvrplib_site": adapter_cvrplib_site, "page_files": adapter_page_files, "s3_public": adapter_s3_public, "manual": adapter_manual}
+            "cvrplib_site": adapter_cvrplib_site, "page_files": adapter_page_files, "s3_public": adapter_s3_public, "zenodo": adapter_zenodo, "mendeley": adapter_mendeley, "dryad": adapter_dryad, "manual": adapter_manual}
 
 
 class HttpTrace:

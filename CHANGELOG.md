@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.11.6 — 2026-12-12
+
+Based on the first `try` run (26 sources: 11 stored, 15 failed; 1,345 new files committed and the remote verified).
+
+- **Fixes for the failures of that run:** Li & Lim (PUB-006 to 011) now read the `.txt` instance files listed on each SINTEF page; TSPLIB (PUB-018 to 021) uses `https://` (the `http://` address timed out from GitHub runners); OR-Library capacitated location (PUB-023) lists its 43 files by name; MDPLIB (PUB-005) uses the page's "MMDP instances" link; PUB-002 (vrplib, dead host) and PUB-025 (Felipe page gone) are listed only. The Felipe instances are already stored from VRP-REP (2018-0004). PUB-026 is described correctly now (Andrade and Usberti instances without the consecutive-station restriction).
+- **Amazon (PUB-012):** the S3 adapter logs the size of every sub-folder and the largest files before it decides; `max_total_mb` is 3500 (the bucket holds 3,184 MB).
+- **23 new sources (59 in all):** the eight instance families of the Malaga NEO library (CVRP, CVRPTW with Breedam, Cordeau, Solomon and Russell, CVRPPDTW, MDVRP, MDVRPTW, PVRP, PVRPTW, VRPPD; PUB-037 to 044); the EV datasets of the registry that were not stored yet, through new **Zenodo, Mendeley Data and Dryad adapters** that need no account (EVRP-005, 007, 008, 009, 010, 011, 012, 015; they fill the registry folders and have no extra index row); the ESOGU EVRPTW set; the Bongiovanni electric dial-a-ride instances; the Froger capacitated-stations instances (EVRP-004); a Zenodo mixed-fleet record; and three trip-data sources listed only (Uber GPS, NYC TLC, Didi).
+- Index: sources with `registry_id` get no row of their own; rows of removed sources disappear; more data file types are recognised (`.xlsx`, `.xls`, `.tsv`, `.atsp`, `.sop`, `.tour`, `.dzn`). `page_files` can exclude links (`exclude`).
+- Tests: 131. None of the new download paths has run live yet.
+
 ## 0.11.5 — 2026-12-12
 
 Logging of the **Public datasets** workflow (and of the commit step used by all data workflows), so a run can be understood and a failure fixed from its log and artifact alone.

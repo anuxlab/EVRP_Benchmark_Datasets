@@ -1,0 +1,37 @@
+% MILP from the greedy start (big_m timing)
+\begin{tabular}{llllllllll}
+\toprule
+size & instances & share\_optimal & share\_no\_incumbent & sgm\_time\_s & mean\_time\_optimal\_s & median\_gap\_open\_pct & max\_gap\_open\_pct & mean\_improvement\_pct & bounds\_dropped \\
+\midrule
+small & 48 & 1.00 & 0.00 & 0.84 & 1.01 & -- & -- & 11.16 & 0 \\
+medium & 24 & 0.71 & 0.00 & 52.51 & 48.02 & 16.64 & 27.15 & 19.95 & 0 \\
+large & 12 & 0.00 & 0.00 & 600.23 & -- & 36.26 & 70.78 & 14.62 & 3 \\
+\bottomrule
+\end{tabular}
+
+\begin{table}[ht]
+\centering
+\caption{Entity counts of the generated scenarios per category: the ranges the generator allows (agents $|K|$ from the fleet search; duplicates per station $N_{dp}$ and CS copies $|F| = N_{cs}(N_{dp}+1)$ as realized by the constructive solution).}
+\label{tbl:test_scenario_counts}
+\begin{tabular}{lcccccc}
+        Label  & $|K|$ & $|R|$ & $N_{cs}$ & $N_{dp}$ & $|F|$ & $|H_f|$ \\
+\hline
+        small & [1,2] & [3,7] & [1,1] & [0,1] & [1,2] & [1,1] \\
+        medium & [1,4] & [6,12] & [1,2] & [0,3] & [1,4] & [1,2] \\
+        large & [1,6] & [12,20] & [2,3] & [0,2] & [2,9] & [2,3] \\
+\end{tabular}
+\end{table}
+
+\begin{table}[ht]
+\centering
+\caption{MILP from the greedy start (big-M timing) per category: scenarios, share solved to proven optimality, mean improvement over the greedy start, shifted geometric mean solve time (shift 10\,s), and runs whose solver bounds were dropped because recreation changed the solution.}
+\label{tbl:test_scenario_summary}
+\begin{tabular}{lccccc}
+        Label  & Scenarios & Optimal & Improv. & Mean & Bounds \\
+               &           & (\%)   & (\%)   & (s)  & dropped \\
+\hline
+        small & 48 & 100.00 & 11.16 & 0.84 & 0 \\
+        medium & 24 & 70.83 & 19.95 & 52.51 & 0 \\
+        large & 12 & 0.00 & 14.62 & 600.23 & 3 \\
+\end{tabular}
+\end{table}

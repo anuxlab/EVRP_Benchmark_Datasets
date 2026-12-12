@@ -1,0 +1,32 @@
+{
+  "platform": {
+    "system": "Linux",
+    "release": "6.8.0-138-generic",
+    "machine": "x86_64",
+    "python_version": "3.12.13"
+  },
+  "cpu": {
+    "logical_cores": 32,
+    "physical_cores": 16,
+    "model": "AMD Ryzen 9 9950X 16-Core Processor"
+  },
+  "memory": {
+    "total_ram_gb": 91.94
+  },
+  "disk": {
+    "total_gb": 1855.47,
+    "free_gb": 1153.53
+  },
+  "pyomo": {
+    "pyomo_version": "6.10.1"
+  },
+  "gurobi": {
+    "pyomo_gurobi_available": true,
+    "gurobipy_version": [
+      13,
+      0,
+      3
+    ],
+    "gurobi_license": "valid (test environment created successfully)"
+  }
+}

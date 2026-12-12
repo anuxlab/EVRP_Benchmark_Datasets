@@ -1,0 +1,590 @@
+{
+  "key": "EM_M017_MPON__heuristic_greedy",
+  "scenario": "EM_M017_MPON",
+  "size": "medium",
+  "method": "heuristic",
+  "initialization": "greedy",
+  "settings": {
+    "max_restarts": 50
+  },
+  "resolved_start": "greedy",
+  "status": "done",
+  "error": null,
+  "elapsed_s": 0.0059963579988107085,
+  "info": {
+    "status": "feasible",
+    "strategy": "greedy",
+    "initialization": null,
+    "objective": 179.10881266159413,
+    "lower_bound": null,
+    "upper_bound": null,
+    "gap": null,
+    "solution_time": 0.001916155917569995,
+    "parameters": {
+      "max_restarts": 50,
+      "replicate": 0
+    },
+    "diagnostics": {
+      "attempts": 1
+    },
+    "initial": null
+  },
+  "diagnostics": {
+    "status": "feasible",
+    "strategy": "greedy",
+    "objective": 179.10881266159413,
+    "gap": null,
+    "totals": {
+      "requests_served": 6,
+      "agents_dispatched": 2,
+      "cs_visits": 0,
+      "distance_km": 67.9062322390336,
+      "energy_kWh": 14.433887507527217,
+      "charging_time": 0,
+      "waiting": 0.0,
+      "delay": 47.538573840959685,
+      "ride_time": 215.29179608368895
+    },
+    "requests": {
+      "request_1": {
+        "agent": "agent_4",
+        "pickup_start": 33.0,
+        "pickup_waiting": 0.0,
+        "pickup_delay": 0.0,
+        "delivery_start": 82.94835001072182,
+        "delivery_waiting": 0.0,
+        "delivery_delay": 2.948350010721825,
+        "ride_time": 49.298350010721826
+      },
+      "request_2": {
+        "agent": "agent_2",
+        "pickup_start": 33.798930443376406,
+        "pickup_waiting": 0.0,
+        "pickup_delay": 0.0,
+        "delivery_start": 113.14416133695981,
+        "delivery_waiting": 0.0,
+        "delivery_delay": 10.144161336959812,
+        "ride_time": 78.24523089358341
+      },
+      "request_3": {
+        "agent": "agent_2",
+        "pickup_start": 49.12980501365267,
+        "pickup_waiting": 0.0,
+        "pickup_delay": 0.0,
+        "delivery_start": 68.0,
+        "delivery_waiting": 0.0,
+        "delivery_delay": 0.0,
+        "ride_time": 18.22019498634733
+      },
+      "request_4": {
+        "agent": "agent_2",
+        "pickup_start": 86.75178002270539,
+        "pickup_waiting": 0.0,
+        "pickup_delay": 27.75178002270539,
+        "delivery_start": 98.6446912425914,
+        "delivery_waiting": 0.0,
+        "delivery_delay": 2.6446912425914064,
+        "ride_time": 11.092911219886016
+      },
+      "request_5": {
+        "agent": "agent_4",
+        "pickup_start": 78.04959122798125,
+        "pickup_waiting": 0.0,
+        "pickup_delay": 4.049591227981253,
+        "delivery_start": 105.67603853692569,
+        "delivery_waiting": 0.0,
+        "delivery_delay": 0.0,
+        "ride_time": 26.976447308944437
+      },
+      "request_6": {
+        "agent": "agent_4",
+        "pickup_start": 58.81278789442639,
+        "pickup_waiting": 0.0,
+        "pickup_delay": 0.0,
+        "delivery_start": 91.07144955863231,
+        "delivery_waiting": 0.0,
+        "delivery_delay": 0.0,
+        "ride_time": 31.458661664205916
+      }
+    },
+    "agents": {
+      "agent_1": {
+        "dispatched": false,
+        "requests": [],
+        "cs_visits": [],
+        "distance_km": 2.995605614896594,
+        "energy_kWh": 0.5599568303853211,
+        "charging_time": 0
+      },
+      "agent_2": {
+        "dispatched": true,
+        "requests": [
+          "request_2",
+          "request_3",
+          "request_4"
+        ],
+        "cs_visits": [],
+        "distance_km": 30.90379931136166,
+        "energy_kWh": 6.7200093165693335,
+        "charging_time": 0
+      },
+      "agent_3": {
+        "dispatched": false,
+        "requests": [],
+        "cs_visits": [],
+        "distance_km": 2.2141187863346445,
+        "energy_kWh": 0.4533770077565827,
+        "charging_time": 0
+      },
+      "agent_4": {
+        "dispatched": true,
+        "requests": [
+          "request_1",
+          "request_6",
+          "request_5"
+        ],
+        "cs_visits": [],
+        "distance_km": 31.7927085264407,
+        "energy_kWh": 6.700544352815981,
+        "charging_time": 0
+      }
+    }
+  },
+  "solution": {
+    "scenario_name": "EM_M017_MPON",
+    "scenario_fingerprint": "f6e71ef54a5d170b7f1e369de9c3f0ad13ec0f9739b92bdfa1ae4720c5240361",
+    "solution_info": {
+      "status": "feasible",
+      "strategy": "greedy",
+      "initialization": null,
+      "objective": 179.10881266159413,
+      "lower_bound": null,
+      "upper_bound": null,
+      "gap": null,
+      "solution_time": 0.001916155917569995,
+      "parameters": {
+        "max_restarts": 50,
+        "replicate": 0
+      },
+      "diagnostics": {
+        "attempts": 1
+      },
+      "initial": null
+    },
+    "agent_journeys": {
+      "agent_1": {
+        "is_unused": true,
+        "assigned_requests": [],
+        "visited_stations": [],
+        "nodes": [
+          {
+            "name": "a_1",
+            "type": "a",
+            "location": [
+              15891.0,
+              12158.0
+            ],
+            "t_arr": 7.0,
+            "t_dep": 7.0,
+            "psg_arr": 0,
+            "psg_dep": 0,
+            "eqp_arr": 0,
+            "eqp_dep": 0,
+            "soc_arr": 0.96,
+            "soc_dep": 0.96,
+            "t_idl": 0.0
+          },
+          {
+            "name": "h_1",
+            "type": "h",
+            "location": [
+              18793.0,
+              12901.0
+            ],
+            "t_arr": 17.82754529126581,
+            "t_dep": 17.82754529126581,
+            "psg_arr": 0,
+            "psg_dep": 0,
+            "eqp_arr": 0,
+            "eqp_dep": 0,
+            "soc_arr": 0.9534888740652869,
+            "soc_dep": 0.9534888740652869,
+            "dp_name": "depot_1"
+          }
+        ]
+      },
+      "agent_2": {
+        "is_unused": false,
+        "assigned_requests": [
+          "request_2",
+          "request_3",
+          "request_4"
+        ],
+        "visited_stations": [],
+        "nodes": [
+          {
+            "name": "a_2",
+            "type": "a",
+            "location": [
+              17402.0,
+              15209.0
+            ],
+            "t_arr": 4.0,
+            "t_dep": 25.944561676481108,
+            "psg_arr": 0,
+            "psg_dep": 0,
+            "eqp_arr": 0,
+            "eqp_dep": 0,
+            "soc_arr": 0.99,
+            "soc_dep": 0.99,
+            "t_idl": 21.944561676481108
+          },
+          {
+            "name": "p_2",
+            "type": "p",
+            "location": [
+              17470.0,
+              17204.0
+            ],
+            "t_arr": 33.798930443376406,
+            "t_dep": 34.89893044337641,
+            "psg_arr": 0,
+            "psg_dep": 4,
+            "eqp_arr": 0,
+            "eqp_dep": 0,
+            "soc_arr": 0.9857365477328318,
+            "soc_dep": 0.9857365477328318,
+            "r_name": "request_2",
+            "t_wtg": 0.0,
+            "t_idl": 0.0,
+            "t_dly": 0.0
+          },
+          {
+            "name": "p_3",
+            "type": "p",
+            "location": [
+              15471.0,
+              13082.0
+            ],
+            "t_arr": 49.12980501365267,
+            "t_dep": 49.77980501365267,
+            "psg_arr": 4,
+            "psg_dep": 5,
+            "eqp_arr": 0,
+            "eqp_dep": 0,
+            "soc_arr": 0.9744246995537571,
+            "soc_dep": 0.9744246995537571,
+            "r_name": "request_3",
+            "t_wtg": 0.0,
+            "t_idl": 0.0,
+            "t_dly": 0.0
+          },
+          {
+            "name": "d_3",
+            "type": "d",
+            "location": [
+              18619.0,
+              19976.0
+            ],
+            "t_arr": 68.0,
+            "t_dep": 68.65,
+            "psg_arr": 5,
+            "psg_dep": 4,
+            "eqp_arr": 0,
+            "eqp_dep": 0,
+            "soc_arr": 0.9539345822299486,
+            "soc_dep": 0.9539345822299486,
+            "r_name": "request_3",
+            "t_wtg": 0.0,
+            "t_idl": 0.0,
+            "t_dly": 0.0
+          },
+          {
+            "name": "p_4",
+            "type": "p",
+            "location": [
+              11971.0,
+              16670.0
+            ],
+            "t_arr": 86.75178002270539,
+            "t_dep": 87.55178002270539,
+            "psg_arr": 4,
+            "psg_dep": 6,
+            "eqp_arr": 0,
+            "eqp_dep": 0,
+            "soc_arr": 0.9343695308052802,
+            "soc_dep": 0.9343695308052802,
+            "r_name": "request_4",
+            "t_wtg": 0.0,
+            "t_idl": 0.0,
+            "t_dly": 27.75178002270539
+          },
+          {
+            "name": "d_4",
+            "type": "d",
+            "location": [
+              14960.0,
+              17480.0
+            ],
+            "t_arr": 98.6446912425914,
+            "t_dep": 99.4446912425914,
+            "psg_arr": 6,
+            "psg_dep": 4,
+            "eqp_arr": 0,
+            "eqp_dep": 0,
+            "soc_arr": 0.926531247925571,
+            "soc_dep": 0.926531247925571,
+            "r_name": "request_4",
+            "t_wtg": 0.0,
+            "t_idl": 0.0,
+            "t_dly": 2.6446912425914064
+          },
+          {
+            "name": "d_2",
+            "type": "d",
+            "location": [
+              10881.0,
+              18760.0
+            ],
+            "t_arr": 113.14416133695981,
+            "t_dep": 114.2441613369598,
+            "psg_arr": 4,
+            "psg_dep": 0,
+            "eqp_arr": 0,
+            "eqp_dep": 0,
+            "soc_arr": 0.916024434307335,
+            "soc_dep": 0.916024434307335,
+            "r_name": "request_2",
+            "t_wtg": 0.0,
+            "t_idl": 0.0,
+            "t_dly": 10.144161336959812
+          },
+          {
+            "name": "h_2",
+            "type": "h",
+            "location": [
+              10215.0,
+              16926.0
+            ],
+            "t_arr": 121.94968088000473,
+            "t_dep": 121.94968088000473,
+            "psg_arr": 0,
+            "psg_dep": 0,
+            "eqp_arr": 0,
+            "eqp_dep": 0,
+            "soc_arr": 0.9118603567840775,
+            "soc_dep": 0.9118603567840775,
+            "dp_name": "depot_2"
+          }
+        ]
+      },
+      "agent_3": {
+        "is_unused": true,
+        "assigned_requests": [],
+        "visited_stations": [],
+        "nodes": [
+          {
+            "name": "a_3",
+            "type": "a",
+            "location": [
+              12264.0,
+              16087.0
+            ],
+            "t_arr": 4.0,
+            "t_dep": 4.0,
+            "psg_arr": 0,
+            "psg_dep": 0,
+            "eqp_arr": 0,
+            "eqp_dep": 0,
+            "soc_arr": 0.92,
+            "soc_dep": 0.92,
+            "t_idl": 0.0
+          },
+          {
+            "name": "h_2",
+            "type": "h",
+            "location": [
+              10215.0,
+              16926.0
+            ],
+            "t_arr": 12.557343529722445,
+            "t_dep": 12.557343529722445,
+            "psg_arr": 0,
+            "psg_dep": 0,
+            "eqp_arr": 0,
+            "eqp_dep": 0,
+            "soc_arr": 0.9073358377721625,
+            "soc_dep": 0.9073358377721625,
+            "dp_name": "depot_2"
+          }
+        ]
+      },
+      "agent_4": {
+        "is_unused": false,
+        "assigned_requests": [
+          "request_1",
+          "request_6",
+          "request_5"
+        ],
+        "visited_stations": [],
+        "nodes": [
+          {
+            "name": "a_4",
+            "type": "a",
+            "location": [
+              13986.0,
+              13226.0
+            ],
+            "t_arr": 9.0,
+            "t_dep": 19.347176615380107,
+            "psg_arr": 0,
+            "psg_dep": 0,
+            "eqp_arr": 0,
+            "eqp_dep": 0,
+            "soc_arr": 0.86,
+            "soc_dep": 0.86,
+            "t_idl": 10.347176615380107
+          },
+          {
+            "name": "p_1",
+            "type": "p",
+            "location": [
+              11062.0,
+              10142.0
+            ],
+            "t_arr": 33.0,
+            "t_dep": 33.65,
+            "psg_arr": 0,
+            "psg_dep": 1,
+            "eqp_arr": 0,
+            "eqp_dep": 0,
+            "soc_arr": 0.8505615808841269,
+            "soc_dep": 0.8505615808841269,
+            "r_name": "request_1",
+            "t_wtg": 0.0,
+            "t_idl": 0.0,
+            "t_dly": 0.0
+          },
+          {
+            "name": "p_6",
+            "type": "p",
+            "location": [
+              19900.0,
+              17677.0
+            ],
+            "t_arr": 58.81278789442639,
+            "t_dep": 59.61278789442639,
+            "psg_arr": 1,
+            "psg_dep": 3,
+            "eqp_arr": 0,
+            "eqp_dep": 0,
+            "soc_arr": 0.8209449487892233,
+            "soc_dep": 0.8209449487892233,
+            "r_name": "request_6",
+            "t_wtg": 0.0,
+            "t_idl": 0.0,
+            "t_dly": 0.0
+          },
+          {
+            "name": "p_5",
+            "type": "p",
+            "location": [
+              14273.0,
+              12124.0
+            ],
+            "t_arr": 78.04959122798125,
+            "t_dep": 78.69959122798126,
+            "psg_arr": 3,
+            "psg_dep": 4,
+            "eqp_arr": 0,
+            "eqp_dep": 0,
+            "soc_arr": 0.8003431061051178,
+            "soc_dep": 0.8003431061051178,
+            "r_name": "request_5",
+            "t_wtg": 0.0,
+            "t_idl": 0.0,
+            "t_dly": 4.049591227981253
+          },
+          {
+            "name": "d_1",
+            "type": "d",
+            "location": [
+              13332.0,
+              11790.0
+            ],
+            "t_arr": 82.94835001072182,
+            "t_dep": 83.59835001072183,
+            "psg_arr": 4,
+            "psg_dep": 3,
+            "eqp_arr": 0,
+            "eqp_dep": 0,
+            "soc_arr": 0.7980126327867074,
+            "soc_dep": 0.7980126327867074,
+            "r_name": "request_1",
+            "t_wtg": 0.0,
+            "t_idl": 0.0,
+            "t_dly": 2.948350010721825
+          },
+          {
+            "name": "d_6",
+            "type": "d",
+            "location": [
+              11752.0,
+              12812.0
+            ],
+            "t_arr": 91.07144955863231,
+            "t_dep": 91.8714495586323,
+            "psg_arr": 3,
+            "psg_dep": 1,
+            "eqp_arr": 0,
+            "eqp_dep": 0,
+            "soc_arr": 0.7936689357622013,
+            "soc_dep": 0.7936689357622013,
+            "r_name": "request_6",
+            "t_wtg": 0.0,
+            "t_idl": 0.0,
+            "t_dly": 0.0
+          },
+          {
+            "name": "d_5",
+            "type": "d",
+            "location": [
+              11010.0,
+              17081.0
+            ],
+            "t_arr": 105.67603853692569,
+            "t_dep": 106.3260385369257,
+            "psg_arr": 1,
+            "psg_dep": 0,
+            "eqp_arr": 0,
+            "eqp_dep": 0,
+            "soc_arr": 0.783776692591831,
+            "soc_dep": 0.783776692591831,
+            "r_name": "request_5",
+            "t_wtg": 0.0,
+            "t_idl": 0.0,
+            "t_dly": 0.0
+          },
+          {
+            "name": "h_2",
+            "type": "h",
+            "location": [
+              10215.0,
+              16926.0
+            ],
+            "t_arr": 109.88721099169507,
+            "t_dep": 109.88721099169507,
+            "psg_arr": 0,
+            "psg_dep": 0,
+            "eqp_arr": 0,
+            "eqp_dep": 0,
+            "soc_arr": 0.7820866935719072,
+            "soc_dep": 0.7820866935719072,
+            "dp_name": "depot_2"
+          }
+        ]
+      }
+    }
+  },
+  "report_file": null
+}

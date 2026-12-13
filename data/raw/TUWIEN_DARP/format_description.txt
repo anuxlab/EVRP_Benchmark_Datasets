@@ -1,0 +1,22 @@
+Instance Format
+We use brackets to describe the meaning of numerical values.
+Consistent whitespaces are guaranteed, i.e., if there are multiple entries on one line, they are always separated by exactly one whitespace.
+No blank lines are present.
+
+The file starts with the most basic instance characteristics:
+|N|: [number of requests]
+|K|: [number of vehicles]
+L: [maximum user ride time]
+Depot: [x-coordinate] [y-coordinate] [earliest service time] [latest service time]
+
+Earliest and latest service time of the depot indirectly define the considered time horizon.
+
+Afterwards follows label "Vehicles" that indicates the start of the vehicle description.
+It is followed by exactly [number of vehicles] lines, one for each vehicle.
+Each of these lines has the following structure:
+[maximum capacity] [maximum tour duration]
+
+The vehicle description is followed by label "Requests" that indicates the start of the request description.
+It is followed by exactly [number of requests] lines, one for each request.
+Each of these lines has the following structure:
+[x-coordinate of the pick-up location] [y-coordinate of the pick-up location] [earliest service time at the pick-up location] [latest service time at the pick-up location] [x-coordinate of the drop-off location] [y-coordinate of the drop-off location] [earliest service time at the drop-off location] [latest service time at the drop-off location] [service duration] [load of the request]

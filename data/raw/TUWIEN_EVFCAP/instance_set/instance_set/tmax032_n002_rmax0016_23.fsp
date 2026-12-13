@@ -1,0 +1,131 @@
+# Timesteps
+tmax 32
+DeltaT 0.25
+Esurmax 1 0.375
+Esurmax 2 0.375
+Esurmax 3 0.325
+Esurmax 4 0.325
+Esurmax 5 0.325
+Esurmax 6 0.325
+Esurmax 7 0.225
+Esurmax 8 0.225
+Esurmax 9 0.225
+Esurmax 10 0.225
+Esurmax 11 0.125
+Esurmax 12 0.125
+Esurmax 13 0.125
+Esurmax 14 0.125
+Esurmax 15 0.05
+Esurmax 16 0.05
+Esurmax 17 0.05
+Esurmax 18 0.05
+Esurmax 19 0.0
+Esurmax 20 0.0
+Esurmax 21 0.0
+Esurmax 22 0.0
+Esurmax 23 0.0
+Esurmax 24 0.0
+Esurmax 25 0.0
+Esurmax 26 0.0
+Esurmax 27 0.0
+Esurmax 28 0.0
+Esurmax 29 0.0
+Esurmax 30 0.0
+Esurmax 31 0.0
+Esurmax 32 0.0
+
+# Vehicles
+n 2
+Pmax 3.3
+Ecap 20.0
+E0 1 13.57580539970396
+Tavail 1 1-32
+E0 2 7.275714810507936
+Tavail 2 1-32
+
+# Reservations
+rmax 16
+tstart 1 6
+tend 1 11
+Eres 1 14.575317218710651
+tstart 2 26
+tend 2 32
+Eres 2 9.41719555138707
+tstart 3 19
+tend 3 19
+Eres 3 11.460546604612261
+tstart 4 29
+tend 4 29
+Eres 4 9.420937068610149
+tstart 5 28
+tend 5 31
+Eres 5 12.445533371210136
+tstart 6 10
+tend 6 13
+Eres 6 1.5346728140901744
+tstart 7 20
+tend 7 26
+Eres 7 11.815733568701834
+tstart 8 21
+tend 8 23
+Eres 8 18.078012056504118
+tstart 9 4
+tend 9 5
+Eres 9 2.8404106423998954
+tstart 10 15
+tend 10 16
+Eres 10 12.99525801963636
+tstart 11 7
+tend 11 10
+Eres 11 19.095536826824354
+tstart 12 3
+tend 12 5
+Eres 12 15.79110061723258
+tstart 13 28
+tend 13 31
+Eres 13 18.549935856654812
+tstart 14 22
+tend 14 26
+Eres 14 12.838373643665935
+tstart 15 17
+tend 15 22
+Eres 15 11.928989709187011
+tstart 16 16
+tend 16 17
+Eres 16 18.951976786419053
+
+# Costs
+cuncov 150.0
+alpha 75.0
+c 1 26.0
+c 2 26.0
+c 3 27.0
+c 4 27.0
+c 5 27.0
+c 6 27.0
+c 7 28.0
+c 8 28.0
+c 9 28.0
+c 10 28.0
+c 11 29.0
+c 12 29.0
+c 13 29.0
+c 14 29.0
+c 15 28.0
+c 16 28.0
+c 17 28.0
+c 18 28.0
+c 19 27.0
+c 20 27.0
+c 21 27.0
+c 22 27.0
+c 23 26.0
+c 24 26.0
+c 25 26.0
+c 26 26.0
+c 27 25.0
+c 28 25.0
+c 29 25.0
+c 30 25.0
+c 31 24.0
+c 32 24.0

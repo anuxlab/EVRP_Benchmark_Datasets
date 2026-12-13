@@ -1,0 +1,149 @@
+# Timesteps
+tmax 32
+DeltaT 0.25
+Esurmax 1 0.0
+Esurmax 2 0.0
+Esurmax 3 0.0
+Esurmax 4 0.0
+Esurmax 5 0.0
+Esurmax 6 0.0
+Esurmax 7 0.0
+Esurmax 8 0.0
+Esurmax 9 0.0
+Esurmax 10 0.0
+Esurmax 11 0.0
+Esurmax 12 0.125
+Esurmax 13 0.125
+Esurmax 14 0.125
+Esurmax 15 0.125
+Esurmax 16 0.3125
+Esurmax 17 0.3125
+Esurmax 18 0.3125
+Esurmax 19 0.3125
+Esurmax 20 0.5625
+Esurmax 21 0.5625
+Esurmax 22 0.5625
+Esurmax 23 0.5625
+Esurmax 24 0.8125
+Esurmax 25 0.8125
+Esurmax 26 0.8125
+Esurmax 27 0.8125
+Esurmax 28 0.9375
+Esurmax 29 0.9375
+Esurmax 30 0.9375
+Esurmax 31 0.9375
+Esurmax 32 0.8125
+
+# Vehicles
+n 5
+Pmax 3.3
+Ecap 20.0
+E0 1 2.2479589207610973
+Tavail 1 1-32
+E0 2 9.480626763897963
+Tavail 2 1-32
+E0 3 17.721880228684853
+Tavail 3 1-32
+E0 4 11.075463874188586
+Tavail 4 1-32
+E0 5 18.386533386118664
+Tavail 5 1-32
+
+# Reservations
+rmax 20
+tstart 1 13
+tend 1 14
+Eres 1 17.04690547838606
+tstart 2 24
+tend 2 27
+Eres 2 13.400758484299594
+tstart 3 13
+tend 3 17
+Eres 3 8.784530097080792
+tstart 4 24
+tend 4 27
+Eres 4 15.607214655333795
+tstart 5 20
+tend 5 21
+Eres 5 11.861969468598815
+tstart 6 10
+tend 6 16
+Eres 6 19.12761477203453
+tstart 7 14
+tend 7 15
+Eres 7 19.669163475748704
+tstart 8 29
+tend 8 30
+Eres 8 13.506418416102758
+tstart 9 3
+tend 9 8
+Eres 9 5.55639450307611
+tstart 10 16
+tend 10 18
+Eres 10 1.5894370808378788
+tstart 11 13
+tend 11 16
+Eres 11 11.89254576420456
+tstart 12 22
+tend 12 23
+Eres 12 14.35514372322376
+tstart 13 21
+tend 13 28
+Eres 13 14.1437385090776
+tstart 14 11
+tend 14 12
+Eres 14 2.6494428274031634
+tstart 15 8
+tend 15 11
+Eres 15 8.268072909186728
+tstart 16 13
+tend 16 20
+Eres 16 1.350366620751342
+tstart 17 4
+tend 17 10
+Eres 17 1.5591357400459316
+tstart 18 2
+tend 18 4
+Eres 18 7.4820887311051365
+tstart 19 5
+tend 19 7
+Eres 19 2.874389615823816
+tstart 20 18
+tend 20 24
+Eres 20 11.664642807843979
+
+# Costs
+cuncov 150.0
+alpha 75.0
+c 1 19.0
+c 2 19.0
+c 3 19.0
+c 4 20.0
+c 5 20.0
+c 6 20.0
+c 7 20.0
+c 8 21.0
+c 9 21.0
+c 10 21.0
+c 11 21.0
+c 12 22.0
+c 13 22.0
+c 14 22.0
+c 15 22.0
+c 16 23.0
+c 17 23.0
+c 18 23.0
+c 19 23.0
+c 20 24.0
+c 21 24.0
+c 22 24.0
+c 23 24.0
+c 24 25.0
+c 25 25.0
+c 26 25.0
+c 27 25.0
+c 28 26.0
+c 29 26.0
+c 30 26.0
+c 31 26.0
+c 32 27.0

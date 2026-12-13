@@ -41,9 +41,77 @@ def load_sources(root=None) -> list:
     return json.loads(((root or ROOT) / CONFIG).read_text())["sources"]
 
 
+def quote_url(url: str) -> str:
+    """Percent-encode spaces and non-ASCII characters in a link taken from a page ('mmdp instances.zip' is a real file name)."""
+    parts = urllib.parse.urlsplit(url)
+    path = urllib.parse.quote(parts.path, safe="/%:@~+,;=&!$'()*-._")
+    query = urllib.parse.quote(parts.query, safe="=&%:@~+,;/?!$'()*-._")
+    return urllib.parse.urlunsplit((parts.scheme, parts.netloc, path, query, parts.fragment))
+
+
+ARCHIVE_RE = re.compile(r"\.(zip|tar\.gz|tgz|tar\.xz|txz|tar\.bz2|tbz2|tar\.lzma|tar)$", re.I)
+JUNK_NAMES = {"desktop.ini", "thumbs.db", ".ds_store"}
+
+
+def is_junk(rel: Path) -> bool:
+    return rel.name.lower() in JUNK_NAMES or "__MACOSX" in rel.parts
+
+
+def _extract_rar(rar: Path) -> bool:
+    """RAR and 7z archives need an external tool (7z, 7za or bsdtar); without one the archive is kept and a warning says so."""
+    tool = shutil.which("7z") or shutil.which("7za") or shutil.which("bsdtar")
+    if not tool:
+        LOG.warn(f"{rar.name}: no 7z or bsdtar on this machine, the archive is kept as it is", title="rar not extracted")
+        return False
+    dest = rar.parent / re.sub(r"\.(rar|7z)$", "", rar.name, flags=re.I)
+    dest.mkdir(parents=True, exist_ok=True)
+    cmd = [tool, "x", "-y", f"-o{dest}", str(rar)] if Path(tool).name.startswith("7z") else [tool, "-xf", str(rar), "-C", str(dest)]
+    done = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
+    if done.returncode:
+        LOG.warn(f"{rar.name}: extraction failed ({(done.stderr or done.stdout)[-200:].strip()}); archive kept", title="rar not extracted")
+        shutil.rmtree(dest, ignore_errors=True)
+        return False
+    rar.unlink()
+    LOG.info(f"extracted {rar.name} with {Path(tool).name}: {sum(1 for f in dest.rglob('*') if f.is_file())} files")
+    return True
+
+
+def tidy_folder(folder: Path, extract_rar: bool = True) -> dict:
+    """Remove what extraction leaves behind: '<archive>.extracted' markers, the archive itself once its '<name>_contents' folder exists (that
+    folder is renamed to '<name>'), junk files (desktop.ini, Thumbs.db, .DS_Store, __MACOSX) and, with a tool available, RAR/7z archives are
+    extracted. Safe to run again and again."""
+    done = {"markers": 0, "archives": 0, "junk": 0, "rar": 0}
+    for m in sorted(folder.rglob("*.extracted")):
+        arch = m.with_name(m.name[: -len(".extracted")])
+        contents = arch.parent / (ARCHIVE_RE.sub("", arch.name) + "_contents")
+        if contents.is_dir() and any(contents.rglob("*")):
+            m.unlink()
+            done["markers"] += 1
+            if arch.exists():
+                arch.unlink()
+                done["archives"] += 1
+            final = contents.with_name(contents.name[: -len("_contents")])
+            if not final.exists():
+                contents.rename(final)
+                only = list(final.iterdir())
+                if len(only) == 1 and only[0].is_dir() and only[0].name == final.name:      # 'X/X/files' -> 'X/files'
+                    for child in list(only[0].iterdir()):
+                        child.rename(final / child.name)
+                    only[0].rmdir()
+    for f in [f for f in folder.rglob("*") if f.is_file() and is_junk(f.relative_to(folder))]:
+        f.unlink()
+        done["junk"] += 1
+    for d in [d for d in folder.rglob("__MACOSX") if d.is_dir()]:
+        shutil.rmtree(d, ignore_errors=True)
+    if extract_rar:
+        for r in sorted(f for f in folder.rglob("*") if f.is_file() and f.suffix.lower() in (".rar", ".7z")):
+            done["rar"] += int(_extract_rar(r))
+    return done
+
+
 def _fetch_url(url: str, dest: Path) -> Path:
     dest.parent.mkdir(parents=True, exist_ok=True)
-    info = acq.save_url(url, dest)
+    info = acq.save_url(quote_url(url), dest)
     return Path(info["path"]) if isinstance(info, dict) and "path" in info else dest
 
 
@@ -268,11 +336,11 @@ def adapter_page_files(src, stage: Path):
     if not urls:
         LOG.save_debug("page.html", html)
         raise acq.AcquisitionError(f"no link matching {src['pattern']!r} on {page}")
-    archives = [u for u in urls if u.lower().endswith(".zip")] if src.get("extract", True) else []
+    archives = [u for u in urls if ARCHIVE_RE.search(urllib.parse.urlparse(u).path)] if src.get("extract", True) else []
     for u in urls:
-        name = urllib.parse.urlparse(u).path.rsplit("/", 1)[-1]
+        name = urllib.parse.unquote(urllib.parse.urlparse(u).path.rsplit("/", 1)[-1])
         if u in archives:
-            sub = stage / re.sub(r"\.zip$", "", name, flags=re.I) if len(archives) > 1 else stage
+            sub = stage / ARCHIVE_RE.sub("", name) if len(archives) > 1 else stage
             sub.mkdir(parents=True, exist_ok=True)
             adapter_zip({"url": u}, sub)
         else:
@@ -427,6 +495,7 @@ class HttpTrace:
         LOG.info(f"GET {url} -> FAILED in {dt:.1f}s: {type(exc).__name__}: {str(exc)[:240]}")
 
     def _request(self, url, *a, **kw):
+        url = quote_url(url)
         n = self.requests = self.requests + 1
         t = time.monotonic()
         try:
@@ -453,6 +522,7 @@ class HttpTrace:
         return data
 
     def _save(self, url, target, **kw):
+        url = quote_url(url)
         n = self.downloads = self.downloads + 1
         t = time.monotonic()
         try:
@@ -484,7 +554,7 @@ def diagnose(url: str) -> dict:
     import urllib.request
     out = {"url": url}
     try:
-        req = urllib.request.Request(url, headers={"User-Agent": acq.USER_AGENT, "Range": "bytes=0-511"})
+        req = urllib.request.Request(quote_url(url), headers={"User-Agent": acq.USER_AGENT, "Range": "bytes=0-511"})
         with urllib.request.urlopen(req, timeout=15) as r:
             out.update(status=r.status, final_url=r.geturl(), content_type=r.headers.get("Content-Type"), content_length=r.headers.get("Content-Length"),
                        server=r.headers.get("Server"), body_start=r.read(400).decode("utf-8", "replace"))
@@ -592,6 +662,10 @@ def store(src, args) -> dict:
             ADAPTERS[src["adapter"]](src, stage)
         rec["download_seconds"] = round(time.monotonic() - t0, 1)
         phase = "store"
+        tidied = tidy_folder(stage)
+        if any(tidied.values()):
+            LOG.info(f"tidied the download: {tidied['markers']} extraction markers and {tidied['archives']} extracted archives removed, {tidied['junk']} junk files removed, {tidied['rar']} rar/7z extracted")
+        rec["tidy"] = tidied
         staged = [p for p in stage.rglob("*") if p.is_file() and p.name not in SKIP_NAMES]
         staged_bytes = sum(p.stat().st_size for p in staged)
         LOG.info(f"download phase done in {rec['download_seconds']}s: {len(staged)} files, {staged_bytes / 1048576:.1f} MB staged")
@@ -711,6 +785,17 @@ def cmd_download(args):
             write_report(results, args, len(chosen))                  # after every source: a cancelled run still leaves a report and a results file
     finally:
         TRACE.uninstall()
+    raw = ROOT / "data" / "raw"
+    if raw.is_dir():
+        legacy = {"markers": 0, "archives": 0, "junk": 0, "rar": 0}
+        for d in sorted(p for p in raw.iterdir() if p.is_dir()):
+            t = tidy_folder(d)
+            if any(t.values()):
+                LOG.info(f"tidied {d.name}: {t}")
+            for k in legacy:
+                legacy[k] += t[k]
+        LOG.info(f"tidy of data/raw: {legacy}")
+        LOG.event("tidy", **legacy)
     text = write_report(results, args, len(chosen), final=True)
     stored = [r for r in results if r["status"] == "stored"]
     LOG.info(f"RUN DONE in {LOG.elapsed() / 60:.1f} min: {len(stored)} stored, {sum(r['status'] == 'failed' for r in results)} failed, "

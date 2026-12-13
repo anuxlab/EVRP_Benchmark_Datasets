@@ -25,7 +25,7 @@ tmp="$(mktemp -d)"
 git -c core.quotepath=false diff --cached --no-renames --name-only > "$tmp/changed.txt"   # --no-renames: list the old path of a renamed file too
 total="$(wc -l < "$tmp/changed.txt" | tr -d ' ')"
 status_counts="$(git diff --cached --no-renames --name-status | cut -f1 | sort | uniq -c | awk '{printf "%s %s, ", $1, ($2=="A"?"added":($2=="M"?"modified":($2=="D"?"deleted":$2)))}' | sed 's/, $//')"
-bytes="$( (git diff --cached --no-renames --name-only --diff-filter=AM | xargs -d '\n' -r du -cb 2>/dev/null || true) | tail -1 | cut -f1)"
+bytes="$( (git diff --cached --no-renames --name-only -z --diff-filter=AM | xargs -0 -r du -cb 2>/dev/null || true) | tail -1 | cut -f1)"
 say "changed files: $total ($status_counts); added/changed data: $(( ${bytes:-0} / 1048576 )) MB"
 say "where (top folders):"
 (cut -d/ -f1-3 "$tmp/changed.txt" | sort | uniq -c | sort -rn | head -12 | sed 's/^/    /') || true

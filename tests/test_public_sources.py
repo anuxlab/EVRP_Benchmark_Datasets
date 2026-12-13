@@ -6,6 +6,8 @@ import io
 import json
 import hashlib
 import os
+import tarfile
+import lzma
 import time
 import shutil
 import socketserver
@@ -497,3 +499,126 @@ def test_s3_adapter_logs_the_size_by_folder_even_when_it_refuses(tmp_path, monke
     assert any("11.4 MB" in l and l.rstrip().endswith("almrrc2021/train/model_build_inputs/") for l in out.splitlines())      # 3 MB + 9 MB in one folder
     assert any("1.0 MB" in l and l.rstrip().endswith("almrrc2021/eval/model_apply_inputs/") for l in out.splitlines())
     assert "largest files: travel_times.json 9 MB" in out or "largest files: travel_times.json 9 MB" in out.replace("  ", " ")
+
+
+def _tar_bytes(files, compression=""):
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode="w:" + compression) as tf:
+        for name, data in files.items():
+            info = tarfile.TarInfo(name)
+            info.size = len(data)
+            tf.addfile(info, io.BytesIO(data))
+    return buf.getvalue()
+
+
+def test_links_with_spaces_are_percent_encoded(tmp_path):
+    site = Site({"/f/two%20words.txt": b"x"})
+    try:
+        root = make_root(tmp_path, [src("PUB-T50", "files", urls=[site.url + "/f/two words.txt"])])
+        m = load_module(root)
+        r = m.store(m.load_sources(root)[0], args(m, staging=tmp_path / "s", report=tmp_path / "r.md"))
+    finally:
+        site.close()
+    assert r["status"] == "stored" and (root / "data/raw/FOLDER_PUB-T50/two words.txt").exists()
+    assert m.quote_url("https://x.org/a b/c d.zip?q=1 2") == "https://x.org/a%20b/c%20d.zip?q=1%202" and m.quote_url("https://x.org/a%20b") == "https://x.org/a%20b"
+
+
+def test_page_files_extracts_tar_archives_of_every_kind(tmp_path):
+    inner = {"inst/one.txt": b"1", "inst/two.txt": b"2"}
+    site = Site({"/a.tar.gz": _tar_bytes(inner, "gz"), "/b.tar.xz": _tar_bytes(inner, "xz"), "/c.tar.lzma": lzma.compress(_tar_bytes(inner), format=lzma.FORMAT_ALONE),
+                 "/d.tgz": _tar_bytes(inner, "gz")},
+                {"/p.html": '<a href="a.tar.gz">a</a><a href="b.tar.xz">b</a><a href="c.tar.lzma">c</a><a href="d.tgz">d</a>'})
+    try:
+        root = make_root(tmp_path, [src("PUB-T51", "page_files", page=site.url + "/p.html", pattern=r"\.(tar\.gz|tar\.xz|tar\.lzma|tgz)$", delay=0)])
+        m = load_module(root)
+        r = m.store(m.load_sources(root)[0], args(m, staging=tmp_path / "s", report=tmp_path / "r.md"))
+    finally:
+        site.close()
+    folder = root / "data/raw/FOLDER_PUB-T51"
+    got = sorted(p.relative_to(folder).as_posix() for p in folder.rglob("*") if p.is_file())
+    assert r["status"] == "stored", r.get("error")
+    assert got == [f"{n}/inst/{f}.txt" for n in ("a", "b", "c", "d") for f in ("one", "two")], got
+
+
+def test_tidy_removes_extraction_leftovers_and_junk_and_is_repeatable(tmp_path):
+    root = make_root(tmp_path, [])
+    m = load_module(root)
+    f = tmp_path / "ds"
+    (f / "sub").mkdir(parents=True)
+    (f / "sub/a.zip").write_bytes(b"zip")
+    (f / "sub/a.zip.extracted").write_text("extracted\n")
+    (f / "sub/a_contents/x").mkdir(parents=True)
+    (f / "sub/a_contents/x/1.txt").write_text("1")
+    (f / "b.tar.gz").write_bytes(b"t")
+    (f / "b.tar.gz.extracted").write_text("extracted\n")
+    (f / "b_contents").mkdir()
+    (f / "b_contents/2.txt").write_text("2")
+    (f / "desktop.ini").write_text("x")
+    (f / "sub/Thumbs.db").write_text("x")
+    (f / "__MACOSX").mkdir()
+    (f / "__MACOSX/._junk").write_text("x")
+    (f / "keep.txt").write_text("k")
+    (f / "c.zip").write_bytes(b"zip-without-contents")          # an archive that was never extracted must stay
+    first = m.tidy_folder(f)
+    names = sorted(p.relative_to(f).as_posix() for p in f.rglob("*") if p.is_file())
+    assert names == ["b/2.txt", "c.zip", "keep.txt", "sub/a/x/1.txt"], names
+    assert first == {"markers": 2, "archives": 2, "junk": 3, "rar": 0}
+    assert m.tidy_folder(f) == {"markers": 0, "archives": 0, "junk": 0, "rar": 0}
+
+
+def test_tidy_keeps_the_contents_folder_when_a_file_has_the_target_name(tmp_path):
+    root = make_root(tmp_path, [])
+    m = load_module(root)
+    f = tmp_path / "ds"
+    (f / "v2_contents").mkdir(parents=True)
+    (f / "v2_contents/1.txt").write_text("1")
+    (f / "v2").write_text("a file called v2")                   # the Zenodo case: an extensionless file next to the zip
+    (f / "v2.zip").write_bytes(b"z")
+    (f / "v2.zip.extracted").write_text("extracted\n")
+    m.tidy_folder(f)
+    assert (f / "v2").is_file() and (f / "v2_contents/1.txt").exists() and not (f / "v2.zip").exists()
+
+
+def test_rar_archives_are_extracted_with_a_tool_and_kept_without_one(tmp_path, monkeypatch, capsys):
+    site = Site({"/f/data.rar": b"Rar!fake", "/f/junk.txt": b"j"})
+    fake = tmp_path / "bin"
+    fake.mkdir()
+    (fake / "7z").write_text('#!/bin/bash\nfor a in "$@"; do case "$a" in -o*) d="${a#-o}";; esac; done\nmkdir -p "$d"; echo inner > "$d/inner.txt"\nexit 0\n')
+    (fake / "7z").chmod(0o755)
+    try:
+        root = make_root(tmp_path, [src("PUB-T52", "files", urls=[site.url + "/f/data.rar", site.url + "/f/junk.txt"])])
+        m = load_module(root)
+        monkeypatch.setenv("PATH", f"{fake}{os.pathsep}{os.environ['PATH']}")
+        r = m.store(m.load_sources(root)[0], args(m, staging=tmp_path / "s", report=tmp_path / "r.md"))
+        folder = root / "data/raw/FOLDER_PUB-T52"
+        assert r["status"] == "stored" and sorted(p.relative_to(folder).as_posix() for p in folder.rglob("*") if p.is_file()) == ["data/inner.txt", "junk.txt"]
+        monkeypatch.setattr(m.shutil, "which", lambda name, *a, **k: None)
+        r2 = m.store({**m.load_sources(root)[0], "folder": "OTHER"}, args(m, staging=tmp_path / "s2", report=tmp_path / "r2.md"))
+    finally:
+        site.close()
+    out = capsys.readouterr().out
+    assert r2["status"] == "stored" and (root / "data/raw/OTHER/data.rar").exists() and "no 7z or bsdtar" in out
+
+
+def test_junk_files_inside_downloaded_archives_are_not_stored(tmp_path):
+    zipped = zipbytes({"inst/a.txt": "1", "inst/desktop.ini": "x", "__MACOSX/inst/._a.txt": "x", "inst/Thumbs.db": "x"})
+    site = Site({"/z.zip": zipped})
+    try:
+        root = make_root(tmp_path, [src("PUB-T53", "zip", url=site.url + "/z.zip")])
+        m = load_module(root)
+        r = m.store(m.load_sources(root)[0], args(m, staging=tmp_path / "s", report=tmp_path / "r.md"))
+    finally:
+        site.close()
+    assert r["status"] == "stored" and [p.name for p in (root / "data/raw/FOLDER_PUB-T53").rglob("*") if p.is_file()] == ["a.txt"]
+
+
+def test_tidy_flattens_the_doubled_folder_of_a_nested_archive(tmp_path):
+    root = make_root(tmp_path, [])
+    m = load_module(root)
+    f = tmp_path / "ds/bd7rm5fw6k-1"                         # the layout found after the Mendeley run: zip, marker, X_contents/X/files
+    (f / "instances_EVRPTWMF_contents/instances_EVRPTWMF").mkdir(parents=True)
+    (f / "instances_EVRPTWMF_contents/instances_EVRPTWMF/E-UK100_01.txt").write_text("1")
+    (f / "instances_EVRPTWMF.zip").write_bytes(b"z")
+    (f / "instances_EVRPTWMF.zip.extracted").write_text("extracted\n")
+    m.tidy_folder(tmp_path / "ds")
+    assert sorted(p.relative_to(tmp_path / "ds").as_posix() for p in (tmp_path / "ds").rglob("*") if p.is_file()) == ["bd7rm5fw6k-1/instances_EVRPTWMF/E-UK100_01.txt"]

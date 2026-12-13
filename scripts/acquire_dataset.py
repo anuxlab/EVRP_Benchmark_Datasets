@@ -140,11 +140,14 @@ def safe_extract_tar(archive: Path, destination: Path):
     return extracted
 
 
+TAR_SUFFIXES = (".tar.gz", ".tgz", ".tar.xz", ".txz", ".tar.bz2", ".tbz2", ".tar.lzma", ".tar")
+
+
 def extract_archives(directory: Path):
     """Extract nested ZIP/TAR files safely; keep original archives as provenance."""
     for _ in range(3):
         archives = [p for p in directory.rglob("*") if p.is_file() and (
-            p.suffix.lower() == ".zip" or p.name.lower().endswith((".tar.gz", ".tgz", ".tar"))
+            p.suffix.lower() == ".zip" or p.name.lower().endswith(TAR_SUFFIXES)
         )]
         if not archives:
             break

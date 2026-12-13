@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.11.7 — 2026-12-13
+
+Based on the second `try` run (44 sources in 28 minutes: **36 stored, 8 failed; 5,389 files and 1.2 GB pushed in 4 commits, remote verified**). New in the repository from that run: CVRPLIB, OR-Library, Gehring & Homberger, Li & Lim, DIMACS 2021, UNICAMP G-VRP, the Málaga NEO library (8 families), Amazon Last Mile (933 MB on disk, 3 big files split), and the EV datasets EVRP-005, 007, 008, 009, 010, 012, 015, 051 and the ESOGU set.
+
+- **Fixes of the 8 failures:** links with spaces are percent-encoded (MDPLIB `mmdp instances.zip`); TSPLIB uses the index pages `tsp/tspindex.html`, `atsp/`, `sop/`, `cvrp/` (the plain directories answer 404) and the Hamiltonian cycle set was added (PUB-060); E-ADARP is now read from its new home at TU Wien (the EPFL address is gone); Dryad (401), the Froger page (JavaScript) and the Sassi record (paper only) are listed only.
+- **Tidy-up after extraction:** the run showed extraction leftovers in the stored folders (the archive next to its extracted copy, `.extracted` markers, `desktop.ini`). Downloads are now tidied before storing: markers and extracted archives removed, the `X_contents/X/` folder flattened, junk dropped, and **RAR/7z archives extracted** (needs `7z`; the workflow installs `p7zip-full` when missing, otherwise the archive is kept and a warning says so). The same tidy runs over `data/raw` at the end of every download, so the leftovers already in the repository disappear with the next run (and the two `.rar` files of PUB-049 and PUB-053 get extracted).
+- **13 new sources from the TU Wien AC group instances page** (direct links): EV fleet charging and allocation (EVFCAP), EV charging scheduling with SOC-dependent power, battery swapping station location, dial-a-ride, periodic VRP with time windows, larger PVRP/PTSP, VRP with compartments, competitive facility location, home-healthcare scheduling, GVRP with stochastic demands, bike-sharing rebalancing, security-control districting and routing, service point distribution; plus the new dataset of electric autonomous dial-a-ride instances with energy communities and tariffs (listed only). Tar archives of every kind (`.tar.xz`, `.tar.lzma`, `.tar.bz2`, `.tgz`) are extracted.
+- The commit step now reports the MB of added data correctly (it printed 0 for names with spaces).
+- Tests: 138. None of the new download paths has run live yet.
+
 ## 0.11.6 — 2026-12-12
 
 Based on the first `try` run (26 sources: 11 stored, 15 failed; 1,345 new files committed and the remote verified).

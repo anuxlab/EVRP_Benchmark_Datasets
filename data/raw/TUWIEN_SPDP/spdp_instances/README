@@ -1,0 +1,18 @@
+Instance names follow the pattern test_n_m_id:
+-n is the number of locations
+-m is the number of users
+-id is a sequential number to distinguish between instances with the same n and m.
+
+
+Instance files are formatted as follows:
+Comment lines start with #.
+The first non-comment line contains the number of users.
+The next line specifies the number of locations and the line after specifies the maximal number of configurations per location.
+
+Afterwards, configurations for each location is specified.
+The configurations are assigned to each location in the order they appear.
+First, for each location the number of configurations is specified in one line.
+Afterwards, one configuration per line is written.
+A configuration is a space separated tripple of numbers D,c, and z.
+
+Finally, the last two lines contain the budget and the prize.
